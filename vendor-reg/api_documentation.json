@@ -1,0 +1,766 @@
+[
+    {
+        "category": "Vendor Authentication",
+        "base_url": "/api/vendors",
+        "description": "Phone number & OTP based authentication for vendors",
+        "endpoints": [
+            {
+                "name": "Initiate Signup",
+                "method": "POST",
+                "path": "/signup/initiate",
+                "description": "Starts the signup process by validating details and sending an OTP to the phone number.",
+                "test_payload": {
+                    "name": "John Doe",
+                    "businessName": "John's Events",
+                    "businessAddress": {
+                        "address": "123 Main St, City",
+                        "location": {
+                            "coordinates": [
+                                -122.4194,
+                                37.7749
+                            ]
+                        }
+                    },
+                    "email": "john@example.com",
+                    "phoneNumber": "+1234567890",
+                    "termsAndConditions": true,
+                    "service": "catering"
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "OTP sent successfully",
+                    "data": {
+                        "phoneNumber": "+1234567890",
+                        "expiresIn": "10 minutes",
+                        "tempSignupId": "temp_id_123"
+                    }
+                }
+            },
+            {
+                "name": "Verify Signup",
+                "method": "POST",
+                "path": "/signup/verify",
+                "description": "Verifies the OTP and creates the vendor account.",
+                "test_payload": {
+                    "phoneNumber": "+1234567890",
+                    "otp": "1234",
+                    "tempSignupId": "temp_id_123"
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "Vendor registered successfully",
+                    "data": {
+                        "vendorId": "firebase_uid_123",
+                        "email": "john@example.com",
+                        "phoneNumber": "+1234567890",
+                        "phoneVerified": true
+                    }
+                }
+            },
+            {
+                "name": "Initiate Login",
+                "method": "POST",
+                "path": "/login/initiate",
+                "description": "Starts the login process by sending an OTP to the registered phone number.",
+                "test_payload": {
+                    "phoneNumber": "+1234567890"
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "OTP sent successfully",
+                    "data": {
+                        "phoneNumber": "+1234567890",
+                        "expiresIn": "10 minutes"
+                    }
+                }
+            },
+            {
+                "name": "Verify Login",
+                "method": "POST",
+                "path": "/login/verify",
+                "description": "Verifies OTP and returns a custom authentication token.",
+                "test_payload": {
+                    "phoneNumber": "+1234567890",
+                    "otp": "1234"
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "Login successful",
+                    "data": {
+                        "customToken": "eyJhbGciOi...",
+                        "vendor": {
+                            "vendorId": "firebase_uid_123",
+                            "email": "john@example.com"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    {
+        "category": "Services (Core)",
+        "base_url": "/api",
+        "description": "CRUD operations for specific vendor services. All create (POST) endpoints require Multipart/Form-Data for image uploads and a Bearer Token.",
+        "endpoints": [
+            {
+                "name": "Create Venue",
+                "method": "POST",
+                "path": "/venues",
+                "description": "Register a new venue.",
+                "test_payload": {
+                    "nameOfVenue": "Grand Plaza",
+                    "phoneNumber": "+1234567890",
+                    "address": "123 Test Street",
+                    "venueSize": "5000",
+                    "venueTiming": "Evening",
+                    "accessTimingForCaterersDecorators": "2:00 PM",
+                    "eventShouldEndBy": "11:00 PM",
+                    "graceTimeAllowed": "30 min",
+                    "extraChargesPerHour": "1000",
+                    "typeOfEvent": [
+                        "Wedding",
+                        "Birthday Party"
+                    ],
+                    "minGuestCapacity": "100",
+                    "minGuestCapacityPrice": "50000",
+                    "maxGuestCapacity": "500",
+                    "maxGuestCapacityPrice": "200000",
+                    "guestArrangement": "Combined seating",
+                    "coolingOptions": "Centralized AC",
+                    "brideGroomDiningSetup": "Customer can choose",
+                    "kitchenCookingAccess": "true",
+                    "minDishwasherStaff": "2",
+                    "maxDishwasherStaff": "5",
+                    "minWaiterStaff": "5",
+                    "maxWaiterStaff": "15",
+                    "waiterDressType": "Formal (Suit & Tie)",
+                    "entertainmentMusicRules": [
+                        "Live DJ"
+                    ],
+                    "amountForDecoratedStage": "10000",
+                    "stageDescription": "Beautiful decorated stage",
+                    "generatorAvailability": "true",
+                    "generatorCharge": "Included in the price",
+                    "parkingSpace": "Medium (Up to 100 Vehicles)",
+                    "parkingSpaceDetails": "Valet available",
+                    "stageImages": "[FILE_BINARY]"
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "Venue created successfully",
+                    "data": {
+                        "venueId": "v123",
+                        "nameOfVenue": "Grand Plaza"
+                    }
+                }
+            },
+            {
+                "name": "Create Catering",
+                "method": "POST",
+                "path": "/catering",
+                "description": "Register a catering service.",
+                "test_payload": {
+                    "businessName": "Tasty Bites",
+                    "phoneNumber": "+1234567890",
+                    "serviceLocation": "New York",
+                    "packageName": "Gold Package",
+                    "typeOfPackage": "Mixed",
+                    "pricePerPlate": "500",
+                    "minOrderSize": "50",
+                    "maxOrderSize": "500",
+                    "staffIncluded": "true",
+                    "dishes": [
+                        {
+                            "dishName": "Butter Chicken",
+                            "dishType": "Non Veg",
+                            "cuisineType": "North Indian",
+                            "dishCategory": "Main Course",
+                            "price": 700
+                        },
+                        {
+                            "dishName": "Paneer Tikka",
+                            "dishType": "Veg",
+                            "cuisineType": "North Indian",
+                            "dishCategory": "Starter",
+                            "price": 400
+                        }
+                    ],
+                    "termsAccepted": "true",
+                    "dishImages": "[FILE_BINARY]"
+                },
+                "success_response": {
+                    "status": "success",
+                    "data": {
+                        "cateringId": "c123",
+                        "businessName": "Tasty Bites"
+                    }
+                }
+            },
+            {
+                "name": "Create Florist",
+                "method": "POST",
+                "path": "/florist",
+                "description": "Register florist services.",
+                "test_payload": {
+                    "businessName": "Blooming Flowers",
+                    "phoneNumber": "+1234567890",
+                    "serviceLocation": "City Center",
+                    "services": [
+                        {
+                            "serviceName": "Wedding Stage Decoration",
+                            "price": 10000
+                        },
+                        {
+                            "serviceName": "Mandap Setup",
+                            "price": 5000
+                        }
+                    ],
+                    "termsAccepted": "true",
+                    "media": "[FILE_BINARY]"
+                },
+                "success_response": {
+                    "status": "success",
+                    "data": {
+                        "floristId": "f123"
+                    }
+                }
+            },
+            {
+                "name": "Create Decoration",
+                "method": "POST",
+                "path": "/decoration",
+                "description": "Register decoration services.",
+                "test_payload": {
+                    "businessName": "Royal Decors",
+                    "phoneNumber": "+1234567890",
+                    "serviceLocation": "Downtown",
+                    "packageName": "Premium",
+                    "priceRange": "50000-100000",
+                    "customizationAvailable": "true",
+                    "inclusions": [
+                        "Stage",
+                        "Lights"
+                    ],
+                    "description": "Elegant designs",
+                    "termsAccepted": "true",
+                    "images": "[FILE_BINARY]"
+                },
+                "success_response": {
+                    "status": "success",
+                    "data": {
+                        "decorationId": "d123"
+                    }
+                }
+            },
+            {
+                "name": "Create Photography",
+                "method": "POST",
+                "path": "/photography",
+                "description": "Register photography/videography services.",
+                "test_payload": {
+                    "businessName": "Pixel Perfect",
+                    "phoneNumber": "+1234567890",
+                    "serviceLocation": "Metro Area",
+                    "services": [
+                        "Wedding Photography",
+                        "Wedding Videography"
+                    ],
+                    "photographyDetails": {
+                        "packageName": "Gold",
+                        "price": 50000,
+                        "numberOfFreeEditedPhotos": 100
+                    },
+                    "termsAccepted": "true",
+                    "media": "[FILE_BINARY]"
+                },
+                "success_response": {
+                    "status": "success",
+                    "data": {
+                        "photographyId": "p123"
+                    }
+                }
+            },
+            {
+                "name": "Create Makeup",
+                "method": "POST",
+                "path": "/makeup",
+                "description": "Register makeup artist services.",
+                "test_payload": {
+                    "businessName": "Glam Up",
+                    "phoneNumber": "+1234567890",
+                    "serviceLocation": "Uptown",
+                    "services": [
+                        "Bridal Makeup"
+                    ],
+                    "packageName": "Bridal Gold",
+                    "priceRange": "15000-25000",
+                    "duration": "4 hours",
+                    "include": [
+                        "Makeup",
+                        "Hair"
+                    ],
+                    "termsAccepted": "true",
+                    "images": "[FILE_BINARY]"
+                },
+                "success_response": {
+                    "status": "success",
+                    "data": {
+                        "makeupId": "m123"
+                    }
+                }
+            },
+            {
+                "name": "Create Car Rental",
+                "method": "POST",
+                "path": "/car-rental",
+                "description": "Register car rental services.",
+                "test_payload": {
+                    "businessName": "Luxury Rides",
+                    "phoneNumber": "+1234567890",
+                    "serviceLocation": "Citywide",
+                    "cars": [
+                        {
+                            "brandName": "Toyota",
+                            "modelName": "Camry",
+                            "carCategory": "Sedan",
+                            "chargesPerHour": 1000
+                        }
+                    ],
+                    "termsAccepted": "true",
+                    "carImages": "[FILE_BINARY]"
+                },
+                "success_response": {
+                    "status": "success",
+                    "data": {
+                        "carRentalId": "cr123"
+                    }
+                }
+            },
+            {
+                "name": "Create Religious Officiant",
+                "method": "POST",
+                "path": "/religious-officiant",
+                "description": "Register a priest or officiant.",
+                "test_payload": {
+                    "fullName": "Pandit Ji",
+                    "religion": "Hinduism",
+                    "ceremoniesPerformed": [
+                        "Marriage",
+                        "Engagement"
+                    ],
+                    "languagesSpoken": [
+                        "Hindi",
+                        "English"
+                    ],
+                    "experience": "15",
+                    "ceremonyFee": "5000",
+                    "travelingFee": "300",
+                    "termsAccepted": "true",
+                    "selfie": "[FILE_BINARY]",
+                    "idProof": "[FILE_BINARY]"
+                },
+                "success_response": {
+                    "status": "success",
+                    "data": {
+                        "religiousOfficiantId": "ro123"
+                    }
+                }
+            },
+            {
+                "name": "Create Delivery Partner",
+                "method": "POST",
+                "path": "/delivery-partner",
+                "description": "Register a delivery partner.",
+                "test_payload": {
+                    "fullName": "John Driver",
+                    "phoneNumber": "+1234567890",
+                    "vehicleName": "Honda Activa",
+                    "vehicleNumber": "MH12AB1234",
+                    "termsAccepted": "true",
+                    "drivingLicense": "[FILE_BINARY]",
+                    "registrationCertificate": "[FILE_BINARY]"
+                },
+                "success_response": {
+                    "status": "success",
+                    "data": {
+                        "deliveryPartnerId": "dp123"
+                    }
+                }
+            },
+            {
+                "name": "Create Music & Entertainment",
+                "method": "POST",
+                "path": "/music-entertainment",
+                "description": "Register music bands or DJs.",
+                "test_payload": {
+                    "businessName": "DJ Rock",
+                    "phoneNumber": "+1234567890",
+                    "serviceLocation": "City",
+                    "group": "DJ",
+                    "yearsOfExperience": "5",
+                    "price": "20000",
+                    "description": "Best DJ in town",
+                    "termsAccepted": "true",
+                    "images": "[FILE_BINARY]"
+                },
+                "success_response": {
+                    "status": "success",
+                    "data": {
+                        "musicEntertainmentId": "me123"
+                    }
+                }
+            },
+            {
+                "name": "Create Bawarchi",
+                "method": "POST",
+                "path": "/bawarchi",
+                "description": "Register a cook/chef.",
+                "test_payload": {
+                    "businessName": "Chef Special",
+                    "phoneNumber": "+1234567890",
+                    "fullName": "Chef Kumar",
+                    "yearsOfExperience": "10",
+                    "cuisineTypes": [
+                        "North Indian"
+                    ],
+                    "specialties": [
+                        "Biryani"
+                    ],
+                    "pricePerPlate": "300",
+                    "termsAccepted": "true",
+                    "images": "[FILE_BINARY]"
+                },
+                "success_response": {
+                    "status": "success",
+                    "data": {
+                        "bawarchiId": "b123"
+                    }
+                }
+            },
+            {
+                "name": "Create Invitation Card",
+                "method": "POST",
+                "path": "/invitation-cards",
+                "description": "Register invitation card services.",
+                "test_payload": {
+                    "productTitle": "Royal Wedding Card",
+                    "eventType": "Wedding",
+                    "religion": "Hindu",
+                    "cardType": "Traditional",
+                    "printingStyle": "Offset",
+                    "cardMaterial": "Paper",
+                    "minimumOrderQuantity": "50",
+                    "pricePerCard": "50",
+                    "showcaseImages": "[FILE_BINARY]"
+                },
+                "success_response": {
+                    "status": "success",
+                    "data": {
+                        "cardId": "ic123"
+                    }
+                }
+            },
+            {
+                "name": "Update Venue",
+                "method": "PUT",
+                "path": "/venues/:id",
+                "description": "Update venue details. Supports partial updates.",
+                "test_payload": {
+                    "venueSize": "6000"
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "Venue updated successfully"
+                }
+            },
+            {
+                "name": "Delete Venue",
+                "method": "DELETE",
+                "path": "/venues/:id",
+                "description": "Delete a venue.",
+                "test_payload": {},
+                "success_response": {
+                    "status": "success",
+                    "message": "Venue deleted successfully"
+                }
+            },
+            {
+                "name": "Update Catering",
+                "method": "PUT",
+                "path": "/catering/:id",
+                "description": "Update catering details.",
+                "test_payload": {
+                    "pricePerPlate": "600"
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "Catering service updated successfully"
+                }
+            },
+            {
+                "name": "Delete Catering",
+                "method": "DELETE",
+                "path": "/catering/:id",
+                "description": "Delete a catering service.",
+                "test_payload": {},
+                "success_response": {
+                    "status": "success",
+                    "message": "Catering service deleted successfully"
+                }
+            },
+            {
+                "name": "Update Florist",
+                "method": "PUT",
+                "path": "/florist/:id",
+                "description": "Update florist details.",
+                "test_payload": {
+                    "businessName": "New Blooms"
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "Florist service updated successfully"
+                }
+            },
+            {
+                "name": "Delete Florist",
+                "method": "DELETE",
+                "path": "/florist/:id",
+                "description": "Delete a florist service.",
+                "test_payload": {},
+                "success_response": {
+                    "status": "success",
+                    "message": "Florist service deleted successfully"
+                }
+            },
+            {
+                "name": "Update Decoration",
+                "method": "PUT",
+                "path": "/decoration/:id",
+                "description": "Update decoration details.",
+                "test_payload": {
+                    "priceRange": "60000-110000"
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "Decoration service updated successfully"
+                }
+            },
+            {
+                "name": "Delete Decoration",
+                "method": "DELETE",
+                "path": "/decoration/:id",
+                "description": "Delete a decoration service.",
+                "test_payload": {},
+                "success_response": {
+                    "status": "success",
+                    "message": "Decoration service deleted successfully"
+                }
+            },
+            {
+                "name": "Update Photography",
+                "method": "PUT",
+                "path": "/photography/:id",
+                "description": "Update photography details.",
+                "test_payload": {
+                    "services": [
+                        "Wedding Photography"
+                    ]
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "Photography service updated successfully"
+                }
+            },
+            {
+                "name": "Delete Photography",
+                "method": "DELETE",
+                "path": "/photography/:id",
+                "description": "Delete a photography service.",
+                "test_payload": {},
+                "success_response": {
+                    "status": "success",
+                    "message": "Photography service deleted successfully"
+                }
+            },
+            {
+                "name": "Update Makeup",
+                "method": "PUT",
+                "path": "/makeup/:id",
+                "description": "Update makeup details.",
+                "test_payload": {
+                    "duration": "5 hours"
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "Makeup service updated successfully"
+                }
+            },
+            {
+                "name": "Delete Makeup",
+                "method": "DELETE",
+                "path": "/makeup/:id",
+                "description": "Delete a makeup service.",
+                "test_payload": {},
+                "success_response": {
+                    "status": "success",
+                    "message": "Makeup service deleted successfully"
+                }
+            },
+            {
+                "name": "Update Car Rental",
+                "method": "PUT",
+                "path": "/car-rental/:id",
+                "description": "Update car rental general info.",
+                "test_payload": {
+                    "businessName": "Super Luxury Rides"
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "Car rental service General Info updated successfully"
+                }
+            },
+            {
+                "name": "Delete Car Rental",
+                "method": "DELETE",
+                "path": "/car-rental/:id",
+                "description": "Delete a car rental service.",
+                "test_payload": {},
+                "success_response": {
+                    "status": "success",
+                    "message": "Car rental service deleted successfully"
+                }
+            },
+            {
+                "name": "Update Religious Officiant",
+                "method": "PUT",
+                "path": "/religious-officiant/:id",
+                "description": "Update religious officiant details.",
+                "test_payload": {
+                    "ceremonyFee": "6000"
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "Religious officiant service updated successfully"
+                }
+            },
+            {
+                "name": "Delete Religious Officiant",
+                "method": "DELETE",
+                "path": "/religious-officiant/:id",
+                "description": "Delete a religious officiant service.",
+                "test_payload": {},
+                "success_response": {
+                    "status": "success",
+                    "message": "Religious officiant service deleted successfully"
+                }
+            },
+            {
+                "name": "Delete Delivery Partner",
+                "method": "DELETE",
+                "path": "/delivery-partner/:id",
+                "description": "Delete a delivery partner service.",
+                "test_payload": {},
+                "success_response": {
+                    "status": "success",
+                    "message": "Delivery partner deleted successfully"
+                }
+            },
+            {
+                "name": "Update Music & Entertainment",
+                "method": "PUT",
+                "path": "/music-entertainment/:id",
+                "description": "Update music service details.",
+                "test_payload": {
+                    "price": "25000"
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "Music & Entertainment service updated successfully"
+                }
+            },
+            {
+                "name": "Delete Music & Entertainment",
+                "method": "DELETE",
+                "path": "/music-entertainment/:id",
+                "description": "Delete a music service.",
+                "test_payload": {},
+                "success_response": {
+                    "status": "success",
+                    "message": "Music & Entertainment service deleted successfully"
+                }
+            },
+            {
+                "name": "Update Bawarchi",
+                "method": "PUT",
+                "path": "/bawarchi/:id",
+                "description": "Update bawarchi details.",
+                "test_payload": {
+                    "pricePerPlate": "350"
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "Bawarchi service updated successfully"
+                }
+            },
+            {
+                "name": "Delete Bawarchi",
+                "method": "DELETE",
+                "path": "/bawarchi/:id",
+                "description": "Delete a bawarchi service.",
+                "test_payload": {},
+                "success_response": {
+                    "status": "success",
+                    "message": "Bawarchi service deleted successfully"
+                }
+            },
+            {
+                "name": "Update Invitation Card",
+                "method": "PUT",
+                "path": "/invitation-cards/:id",
+                "description": "Update invitation card details.",
+                "test_payload": {
+                    "minimumOrderQuantity": "100"
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "Invitation card updated successfully"
+                }
+            },
+            {
+                "name": "Delete Invitation Card",
+                "method": "DELETE",
+                "path": "/invitation-cards/:id",
+                "description": "Delete an invitation card.",
+                "test_payload": {},
+                "success_response": {
+                    "status": "success",
+                    "message": "Invitation card deleted successfully"
+                }
+            }
+        ]
+    },
+    {
+        "category": "General Authentication",
+        "base_url": "/api/auth",
+        "description": "Utilities for verifying tokens.",
+        "endpoints": [
+            {
+                "name": "Verify Token",
+                "method": "POST",
+                "path": "/verify-token",
+                "description": "Verifies a Firebase ID token and returns decoded user info.",
+                "test_payload": {
+                    "idToken": "eyJhbGciOi..."
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "Token verified successfully",
+                    "data": {
+                        "uid": "abc",
+                        "email": "test@test.com"
+                    }
+                }
+            }
+        ]
+    }
+]
