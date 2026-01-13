@@ -1,13 +1,12 @@
 const express = require('express');
 const router = express.Router();
 const { getFirestore, getAdmin } = require('../config/firebase');
-const { formatPhoneNumber, sendOTP } = require('../utils/smsService');
+const { formatPhoneNumber } = require('../utils/smsService');
 
 const db = getFirestore();
 const admin = getAdmin();
 const auth = admin.auth();
 const vendorsCollection = db.collection('vendors');
-const signupTempCollection = db.collection('_vendor_signup_temp');
 
 const formatTimestamp = (value) => {
   if (!value) return null;
@@ -107,13 +106,60 @@ const validatePhoneNumber = (phoneNumber) => {
   return null;
 };
 
-// 🔹 POST /api/vendors/signup/initiate - Initiate vendor registration with OTP
-router.post('/signup/initiate', async (req, res) => {
+// 🔹 POST /api/vendors/signup/verify - Verify Firebase ID Token and complete vendor registration
+router.post('/signup/verify', async (req, res) => {
   try {
-    const payload = req.body;
+    const { idToken, ...payload } = req.body;
 
-    // 1. Validate payload
-    const errors = validateVendorPayload(payload);
+    if (!idToken) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'ID Token is required'
+      });
+    }
+
+    // Verify the Firebase ID Token
+    let decodedToken;
+    try {
+      decodedToken = await auth.verifyIdToken(idToken);
+    } catch (e) {
+      console.error('Token verification error:', e);
+      return res.status(401).json({
+        status: 'error',
+        message: 'Invalid or expired ID Token',
+        error: e.message
+      });
+    }
+
+    const { uid, phone_number, email: tokenEmail } = decodedToken;
+
+    if (!phone_number) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Phone number not found in ID Token. Please sign in with phone number.'
+      });
+    }
+
+    // Check if vendor already exists in Firestore (by UID)
+    const vendorDoc = await vendorsCollection.doc(uid).get();
+    if (vendorDoc.exists) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Vendor already registered'
+      });
+    }
+
+    // Prepare data for validation
+    // We enforce the phone number from the token
+    const vendorData = {
+      ...payload,
+      phoneNumber: phone_number,
+      // If email was not in token, use payload email. If in token, use token email (priority).
+      email: payload.email || tokenEmail,
+    };
+
+    // Validate payload
+    const errors = validateVendorPayload(vendorData);
     if (errors.length) {
       return res.status(400).json({
         status: 'error',
@@ -122,262 +168,141 @@ router.post('/signup/initiate', async (req, res) => {
       });
     }
 
-    // 2. Check existence (Email and Phone)
-    const existingEmail = await findVendorByEmail(payload.email);
-    if (existingEmail) {
-      return res.status(400).json({ status: 'error', message: 'Email already registered' });
-    }
-
-    const existingPhone = await findVendorByPhone(payload.phoneNumber);
-    if (existingPhone) {
-      return res.status(400).json({ status: 'error', message: 'Phone number already registered' });
-    }
-
-    // 3. Generate OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-
-    // 4. Save to temporary collection
-    const signupData = {
-      ...payload,
-      otp,
-      otpCreatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      attempts: 0
-    };
-
-    const tempDoc = await signupTempCollection.add(signupData);
-
-    // 5. Send OTP
-    const smsResult = await sendOTP(payload.phoneNumber, otp);
-    if (!smsResult.success) {
-      // Cleanup if SMS fails
-      await tempDoc.delete();
-      return res.status(500).json({ status: 'error', message: 'Failed to send OTP' });
-    }
-
-    res.status(200).json({
-      status: 'success',
-      message: 'OTP sent successfully',
-      data: {
-        tempSignupId: tempDoc.id
+    // Check if email is already in use by another vendor (in Firestore)
+    // We do this after validation ensures email is present
+    if (vendorData.email) {
+      const existingByEmail = await findVendorByEmail(vendorData.email);
+      if (existingByEmail) {
+        return res.status(400).json({ status: 'error', message: 'Email already registered' });
       }
-    });
-
-  } catch (error) {
-    console.error('Signup initiate error:', error);
-    res.status(500).json({ status: 'error', message: error.message });
-  }
-});
-
-// 🔹 POST /api/vendors/signup/verify - Verify OTP and create vendor
-router.post('/signup/verify', async (req, res) => {
-  try {
-    const { phoneNumber, otp, tempSignupId } = req.body;
-
-    if (!phoneNumber || !otp || !tempSignupId) {
-      return res.status(400).json({ status: 'error', message: 'Missing required fields' });
     }
 
-    // 1. Retrieve temp data
-    const tempDocRef = signupTempCollection.doc(tempSignupId);
-    const tempDoc = await tempDocRef.get();
+    // Set Custom Claims (Enforce Vendor Role)
+    await auth.setCustomUserClaims(uid, { role: 'vendor' });
 
-    if (!tempDoc.exists) {
-      return res.status(400).json({ status: 'error', message: 'Invalid signup session' });
+    // Save to Firestore
+    const timestamp = admin.firestore.FieldValue.serverTimestamp();
+
+    // Format whatsapp number if provided
+    if (vendorData.whatsappNumber) {
+      vendorData.whatsappNumber = formatPhoneNumber(vendorData.whatsappNumber);
     }
 
-    const tempData = tempDoc.data();
-
-    // 2. Verify Phone Number matches
-    if (tempData.phoneNumber !== phoneNumber) {
-      return res.status(400).json({ status: 'error', message: 'Phone number does not match request' });
-    }
-
-    // 3. Verify OTP
-    if (tempData.otp !== otp) {
-      return res.status(400).json({ status: 'error', message: 'Invalid OTP' });
-    }
-
-    // Check expiry (e.g. 10 mins)
-    const now = new Date();
-    // Handling Firestore Timestamp vs Date object
-    const otpTime = tempData.otpCreatedAt.toDate ? tempData.otpCreatedAt.toDate() : new Date(tempData.otpCreatedAt);
-    const diffMins = (now - otpTime) / 60000;
-
-    if (diffMins > 10) {
-      return res.status(400).json({ status: 'error', message: 'OTP expired' });
-    }
-
-    // 4. Create Firebase User
-    let userRecord;
-    try {
-      userRecord = await auth.createUser({
-        email: tempData.email,
-        phoneNumber: tempData.phoneNumber, // Requires E.164 format
-        displayName: tempData.name,
-        verified: true
-      });
-    } catch (firebaseError) {
-      const errorCode = firebaseError.errorInfo ? firebaseError.errorInfo.code : firebaseError.code;
-      if (errorCode === 'auth/phone-number-already-exists') {
-        return res.status(400).json({ status: 'error', message: 'Phone number is already linked to an account.' });
-      }
-      console.error('Firebase create user error:', firebaseError);
-      return res.status(400).json({
-        status: 'error',
-        message: 'Failed to create account: ' + firebaseError.message
-      });
-    }
-
-    // 5. Set Custom Claims
-    await auth.setCustomUserClaims(userRecord.uid, { role: 'vendor' });
-
-    // 6. Move to Vendors Collection
-    const vendorData = {
-      name: tempData.name,
-      businessName: tempData.businessName,
-      businessAddress: tempData.businessAddress,
-      email: tempData.email,
-      phoneNumber: tempData.phoneNumber,
-      termsAndConditions: tempData.termsAndConditions,
-      service: tempData.service,
-      whatsappNumber: tempData.whatsappNumber ? formatPhoneNumber(tempData.whatsappNumber) : null,
-      authUid: userRecord.uid,
+    await vendorsCollection.doc(uid).set({
+      ...vendorData,
+      authUid: uid,
+      // Ensure specific fields are set correctly
+      phoneNumber: phone_number,
       phoneVerified: true,
-      lastLoginAt: admin.firestore.FieldValue.serverTimestamp(),
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    };
-
-    await vendorsCollection.doc(userRecord.uid).set(vendorData);
-
-    // 7. Generate Custom Token for Login
-    const token = await auth.createCustomToken(userRecord.uid, { role: 'vendor' });
-
-    // 8. Cleanup
-    await tempDocRef.delete();
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    });
 
     res.status(201).json({
       status: 'success',
       message: 'Vendor registered successfully',
       data: {
-        token,
-        vendor: {
-          vendorId: userRecord.uid,
-          ...vendorData
-        }
+        vendorId: uid,
+        email: vendorData.email,
+        phoneNumber: phone_number,
+        phoneVerified: true,
       }
     });
 
   } catch (error) {
-    console.error('Signup verify error:', error);
-    res.status(500).json({ status: 'error', message: error.message });
+    console.error('Signup verification failed:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error.message
+    });
   }
 });
 
-// 🔹 POST /api/vendors/login/initiate - Initiate login with OTP
-router.post('/login/initiate', async (req, res) => {
-  try {
-    const { phoneNumber } = req.body;
-    if (!phoneNumber) {
-      return res.status(400).json({ status: 'error', message: 'Phone number is required' });
-    }
-
-    // 1. Check if vendor exists
-    const vendorDoc = await findVendorByPhone(phoneNumber);
-    if (!vendorDoc) {
-      return res.status(404).json({ status: 'error', message: 'Vendor not found' });
-    }
-
-    // 2. Generate OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-
-    // 3. Store OTP in a dedicated collection for login challenges based on Phone Number
-    const loginChallengeRef = db.collection('_vendor_login_challenges').doc(phoneNumber);
-    await loginChallengeRef.set({
-      otp,
-      expiresAt: Date.now() + 10 * 60 * 1000, // 10 mins
-      createdAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-
-    // 4. Send OTP
-    const smsResult = await sendOTP(phoneNumber, otp);
-    if (!smsResult.success) {
-      return res.status(500).json({ status: 'error', message: 'Failed to send OTP' });
-    }
-
-    res.status(200).json({
-      status: 'success',
-      message: 'OTP sent successfully'
-    });
-
-  } catch (error) {
-    console.error('Login initiate error:', error);
-    res.status(500).json({ status: 'error', message: error.message });
-  }
-});
-
-// 🔹 POST /api/vendors/login/verify - Verify Login OTP
+// 🔹 POST /api/vendors/login/verify - Verify Firebase ID Token and login
 router.post('/login/verify', async (req, res) => {
   try {
-    const { phoneNumber, otp } = req.body;
-    if (!phoneNumber || !otp) {
-      return res.status(400).json({ status: 'error', message: 'Phone number and OTP are required' });
+    const { idToken } = req.body;
+
+    if (!idToken) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'ID Token is required'
+      });
     }
 
-    // 1. Retrieve OTP
-    const loginChallengeRef = db.collection('_vendor_login_challenges').doc(phoneNumber);
-    const challengeDoc = await loginChallengeRef.get();
-
-    if (!challengeDoc.exists) {
-      return res.status(400).json({ status: 'error', message: 'No login request found' });
+    // Verify the Firebase ID Token
+    let decodedToken;
+    try {
+      decodedToken = await auth.verifyIdToken(idToken);
+    } catch (e) {
+      return res.status(401).json({
+        status: 'error',
+        message: 'Invalid or expired ID Token',
+        error: e.message
+      });
     }
 
-    const challengeData = challengeDoc.data();
+    // Get UID and phone number from the token
+    const { uid } = decodedToken;
 
-    // 2. Check Expiry
-    if (Date.now() > challengeData.expiresAt) {
-      return res.status(400).json({ status: 'error', message: 'OTP expired' });
+    // Check if vendor exists in Firestore
+    const vendorDoc = await vendorsCollection.doc(uid).get();
+
+    if (!vendorDoc.exists) {
+      // It's possible the user authenticated with phone but hasn't completed signup
+      return res.status(404).json({
+        status: 'error',
+        message: 'Vendor profile not found. If you are new, please sign up.'
+      });
     }
 
-    // 3. Check OTP
-    if (challengeData.otp !== otp) {
-      return res.status(400).json({ status: 'error', message: 'Invalid OTP' });
+    // Role Security Check
+    if (decodedToken.role === 'customer') {
+      return res.status(403).json({
+        status: 'error',
+        message: 'Access denied: You are logged in as a Customer. Please use the Vendor app.'
+      });
     }
 
-    // 4. Get Vendor Data
-    const vendorDoc = await findVendorByPhone(phoneNumber);
-    if (!vendorDoc) {
-      return res.status(404).json({ status: 'error', message: 'Vendor not found' });
+    // Auto-fix: If role is missing but they are a valid vendor in DB, assign 'vendor' role
+    if (decodedToken.role !== 'vendor') {
+      console.log(`[Role Fix] assigning 'vendor' role to ${uid}`);
+      await auth.setCustomUserClaims(uid, { role: 'vendor' });
     }
+
     const vendorData = vendorDoc.data();
-    const uid = vendorDoc.id;
+    const vendorId = vendorDoc.id;
 
-    // 5. Generate Custom Token
-    const token = await auth.createCustomToken(uid, { role: 'vendor' });
-
-    // 6. Cleanup OTP
-    await loginChallengeRef.delete();
-
-    // 7. Update Last Login
-    await vendorsCollection.doc(uid).update({
-      lastLoginAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+    // Update last login time
+    try {
+      await vendorsCollection.doc(vendorId).update({
+        lastLoginAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+    } catch (error) {
+      console.warn('Failed to update last login time:', error);
+    }
 
     res.json({
       status: 'success',
       message: 'Login successful',
       data: {
-        token,
         vendor: {
-          vendorId: uid,
-          ...vendorData
+          vendorId: vendorId,
+          name: vendorData.name,
+          businessName: vendorData.businessName,
+          email: vendorData.email,
+          phoneNumber: vendorData.phoneNumber,
+          phoneVerified: true
         }
       }
     });
 
   } catch (error) {
-    console.error('Login verify error:', error);
-    res.status(500).json({ status: 'error', message: error.message });
+    console.error('Login verification failed:', error);
+    res.status(500).json({
+      status: 'error',
+      message: error.message
+    });
   }
 });
 
@@ -450,10 +375,12 @@ router.post('/', async (req, res) => {
     }
 
     // 1️⃣ Create vendor in Firebase Authentication
+    // Note: This endpoint is likely administrative or legacy if not using OTP/ID Token flow
     const userRecord = await auth.createUser({
       email: payload.email,
       // password: payload.password, // Removed password
       displayName: payload.name,
+      phoneNumber: payload.phoneNumber // Make sure phoneNumber is passed here for consistency
     });
 
     // Set Custom Claims (Enforce Vendor Role)
@@ -483,9 +410,20 @@ router.post('/', async (req, res) => {
     });
   } catch (error) {
     console.error('Vendor creation failed:', error);
+
+    // Consistent Error Handling
+    const errorCode = error.errorInfo ? error.errorInfo.code : error.code;
+    const errorMessage = error.errorInfo ? error.errorInfo.message : error.message;
+
+    if (errorCode === 'auth/phone-number-already-exists') {
+      return res.status(400).json({ status: 'error', message: 'Phone number is already linked to an account.' });
+    } else if (errorCode === 'auth/invalid-phone-number') {
+      return res.status(400).json({ status: 'error', message: 'Invalid phone number format. Please use a valid international format.' });
+    }
+
     res.status(500).json({
       status: 'error',
-      message: error.message
+      message: errorMessage
     });
   }
 });

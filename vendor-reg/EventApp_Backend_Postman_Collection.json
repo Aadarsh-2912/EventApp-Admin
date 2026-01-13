@@ -16,7 +16,7 @@
                         "header": [],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"idToken\": \"{{firebaseIdToken}}\",\n  \"name\": \"Test Vendor\",\n  \"businessName\": \"Test Business\",\n  \"email\": \"testvendor@example.com\",\n  \"termsAndConditions\": true,\n  \"service\": \"venue\",\n  \"businessAddress\": {\n    \"address\": \"123 Vendor St\",\n    \"location\": {\n      \"coordinates\": [78.4867, 17.3850]\n    }\n  }\n}",
+                            "raw": "{\n  \"idToken\": \"{{firebaseIdToken}}\",\n  \"name\": \"Test Vendor\",\n  \"businessName\": \"Test Business\",\n  \"email\": \"testvendor@example.com\",\n  \"phoneNumber\": \"+919883866948\",\n  \"termsAndConditions\": true,\n  \"service\": \"venue\",\n  \"businessAddress\": {\n    \"address\": \"123 Vendor St\",\n    \"location\": {\n      \"coordinates\": [78.4867, 17.3850]\n    }\n  }\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -35,7 +35,7 @@
                                 "verify"
                             ]
                         },
-                        "description": "Registers a new vendor using a Firebase ID Token. The token must contain a verified phone number."
+                        "description": "Registers a new vendor using a Firebase ID Token. The token must contain a verified phone number.\n\n**To get a test token:**\nRun: `node scripts/get-id-token.js \"+919883866948\"`\nCopy the token and set the `{{firebaseIdToken}}` variable."
                     },
                     "response": []
                 },
