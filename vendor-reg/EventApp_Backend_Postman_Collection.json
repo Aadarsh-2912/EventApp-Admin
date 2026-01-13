@@ -1,0 +1,1188 @@
+{
+    "info": {
+        "_postman_id": "event-app-vendor-reg-collection",
+        "name": "EventApp Vendor Registration Backend",
+        "description": "Collection for testing Vendor Registration and Service Management APIs. \n\n**Note**: Authentication now uses Firebase ID Tokens. You must obtain a valid ID Token from the client-side Firebase SDK (or a helper script) to use the Login/Signup endpoints.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "Vendor Authentication",
+            "item": [
+                {
+                    "name": "Vendor Signup (Verify ID Token)",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"idToken\": \"{{firebaseIdToken}}\",\n  \"name\": \"Test Vendor\",\n  \"businessName\": \"Test Business\",\n  \"email\": \"testvendor@example.com\",\n  \"termsAndConditions\": true,\n  \"service\": \"venue\",\n  \"businessAddress\": {\n    \"address\": \"123 Vendor St\",\n    \"location\": {\n      \"coordinates\": [78.4867, 17.3850]\n    }\n  }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/vendors/signup/verify",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "vendors",
+                                "signup",
+                                "verify"
+                            ]
+                        },
+                        "description": "Registers a new vendor using a Firebase ID Token. The token must contain a verified phone number."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Vendor Login (Verify ID Token)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "var jsonData = pm.response.json();",
+                                    "if (jsonData.status === 'success' && jsonData.data && jsonData.data.vendor) {",
+                                    "    // Note: The backend verification doesn't return a JWT token for the backend itself usually, ",
+                                    "    // but relies on the Firebase ID Token being sent as a Bearer token for protected routes.",
+                                    "    // Typically the client would use the SAME ID Token used for login as the Bearer token.",
+                                    "    pm.collectionVariables.set(\"authToken\", pm.collectionVariables.get(\"firebaseIdToken\"));",
+                                    "    console.log(\"Auth token set from verified ID token\");",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"idToken\": \"{{firebaseIdToken}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/vendors/login/verify",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "vendors",
+                                "login",
+                                "verify"
+                            ]
+                        },
+                        "description": "Logs in an existing vendor using a Firebase ID Token."
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "Public Data (Predefined Options)",
+            "item": [
+                {
+                    "name": "Get Music Groups",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/music-entertainment/groups/predefined",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "music-entertainment",
+                                "groups",
+                                "predefined"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Bawarchi Options",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/bawarchi/options/predefined",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "bawarchi",
+                                "options",
+                                "predefined"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Florist Services",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/florist/services/predefined",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "florist",
+                                "services",
+                                "predefined"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Decoration Services",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/decoration/services/predefined",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "decoration",
+                                "services",
+                                "predefined"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Makeup Services",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/makeup/services/predefined",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "makeup",
+                                "services",
+                                "predefined"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Car Brands",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/car-rental/brands/predefined",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "car-rental",
+                                "brands",
+                                "predefined"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Car Categories",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/car-rental/categories/predefined",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "car-rental",
+                                "categories",
+                                "predefined"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Religious Officiant Options",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/religious-officiant/options/predefined",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "religious-officiant",
+                                "options",
+                                "predefined"
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "Services (Protected)",
+            "item": [
+                {
+                    "name": "Venue",
+                    "item": [
+                        {
+                            "name": "Create Venue",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "nameOfVenue",
+                                            "value": "Grand Palace",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+1234567890",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "address",
+                                            "value": "123 Main St",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "venueSize",
+                                            "value": "5000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "venueTiming",
+                                            "value": "Evening",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "accessTimingForCaterersDecorators",
+                                            "value": "2:00 PM",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "eventShouldEndBy",
+                                            "value": "11:00 PM",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "graceTimeAllowed",
+                                            "value": "30 min",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "extraChargesPerHour",
+                                            "value": "2000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "typeOfEvent",
+                                            "value": "[\"Wedding\"]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "minGuestCapacity",
+                                            "value": "100",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "minGuestCapacityPrice",
+                                            "value": "50000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "maxGuestCapacity",
+                                            "value": "500",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "maxGuestCapacityPrice",
+                                            "value": "200000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "guestArrangement",
+                                            "value": "Combined seating",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "coolingOptions",
+                                            "value": "Centralized AC",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "brideGroomDiningSetup",
+                                            "value": "Customer can choose",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "kitchenCookingAccess",
+                                            "value": "true",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "minDishwasherStaff",
+                                            "value": "2",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "maxDishwasherStaff",
+                                            "value": "5",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "minWaiterStaff",
+                                            "value": "5",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "maxWaiterStaff",
+                                            "value": "10",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "waiterDressType",
+                                            "value": "Formal (Suit & Tie)",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "entertainmentMusicRules",
+                                            "value": "[\"Live DJ\"]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "amountForDecoratedStage",
+                                            "value": "15000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "stageDescription",
+                                            "value": "Grand stage",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "generatorAvailability",
+                                            "value": "true",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "generatorCharge",
+                                            "value": "Included in the price",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "parkingSpace",
+                                            "value": "Medium (Up to 100 Vehicles)",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "parkingSpaceDetails",
+                                            "value": "Valet available",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "stageImages",
+                                            "type": "file",
+                                            "src": []
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/venues",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "venues"
+                                    ]
+                                }
+                            },
+                            "response": []
+                        },
+                        {
+                            "name": "Get All Venues",
+                            "request": {
+                                "method": "GET",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/venues",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "venues"
+                                    ]
+                                }
+                            },
+                            "response": []
+                        }
+                    ]
+                },
+                {
+                    "name": "Catering",
+                    "item": [
+                        {
+                            "name": "Create Catering",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "businessName",
+                                            "value": "Tasty Catering",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+1234567890",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "serviceLocation",
+                                            "value": "Citywide",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "packageName",
+                                            "value": "Gold",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "typeOfPackage",
+                                            "value": "Mixed",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "pricePerPlate",
+                                            "value": "500",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "minOrderSize",
+                                            "value": "50",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "maxOrderSize",
+                                            "value": "1000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "staffIncluded",
+                                            "value": "true",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "dishes",
+                                            "value": "[{\"dishName\":\"Dish 1\",\"price\":100}]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/catering",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "catering"
+                                    ]
+                                }
+                            },
+                            "response": []
+                        },
+                        {
+                            "name": "Get All Catering",
+                            "request": {
+                                "method": "GET",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/catering",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "catering"
+                                    ]
+                                }
+                            },
+                            "response": []
+                        }
+                    ]
+                },
+                {
+                    "name": "Florist",
+                    "item": [
+                        {
+                            "name": "Create Florist",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "businessName",
+                                            "value": "Flower Power",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+1234567890",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "serviceLocation",
+                                            "value": "Downtown",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "services",
+                                            "value": "[{\"serviceName\":\"Decor\",\"price\":5000}]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "media",
+                                            "type": "file",
+                                            "src": []
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/florist",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "florist"
+                                    ]
+                                }
+                            },
+                            "response": []
+                        }
+                    ]
+                },
+                {
+                    "name": "Decoration",
+                    "item": [
+                        {
+                            "name": "Create Decoration",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "businessName",
+                                            "value": "Royal Decor",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+1234567890",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "serviceLocation",
+                                            "value": "City",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "packageName",
+                                            "value": "Premium",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "priceRange",
+                                            "value": "50000-100000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "customizationAvailable",
+                                            "value": "true",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "inclusions",
+                                            "value": "[\"Lights\"]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "description",
+                                            "value": "Best decor",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/decoration",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "decoration"
+                                    ]
+                                }
+                            },
+                            "response": []
+                        }
+                    ]
+                },
+                {
+                    "name": "Photography",
+                    "item": [
+                        {
+                            "name": "Create Photography",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "businessName",
+                                            "value": "Click Studio",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+1234567890",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "serviceLocation",
+                                            "value": "Metro",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "services",
+                                            "value": "[\"Wedding Photography\"]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "photographyDetails",
+                                            "value": "{\"packageName\":\"Gold\",\"price\":10000}",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/photography",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "photography"
+                                    ]
+                                }
+                            },
+                            "response": []
+                        }
+                    ]
+                },
+                {
+                    "name": "Makeup",
+                    "item": [
+                        {
+                            "name": "Create Makeup",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "businessName",
+                                            "value": "Glam",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+1234567890",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "serviceLocation",
+                                            "value": "City",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "services",
+                                            "value": "[\"Bridal\"]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "packageName",
+                                            "value": "Gold",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "priceRange",
+                                            "value": "10000-20000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "duration",
+                                            "value": "3 hours",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "include",
+                                            "value": "[\"Hair\"]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/makeup",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "makeup"
+                                    ]
+                                }
+                            },
+                            "response": []
+                        }
+                    ]
+                },
+                {
+                    "name": "Car Rental",
+                    "item": [
+                        {
+                            "name": "Create Car Rental",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "businessName",
+                                            "value": "Luxury Cars",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+1234567890",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "serviceLocation",
+                                            "value": "City",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "cars",
+                                            "value": "[{\"brandName\":\"Audi\",\"chargesPerHour\":2000}]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/car-rental",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "car-rental"
+                                    ]
+                                }
+                            },
+                            "response": []
+                        }
+                    ]
+                },
+                {
+                    "name": "Religious Officiant",
+                    "item": [
+                        {
+                            "name": "Create Officiant",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "fullName",
+                                            "value": "Pandit Ji",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "religion",
+                                            "value": "Hinduism",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "ceremoniesPerformed",
+                                            "value": "[\"Wedding\"]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "languagesSpoken",
+                                            "value": "[\"Hindi\"]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "ceremonyFee",
+                                            "value": "5000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/religious-officiant",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "religious-officiant"
+                                    ]
+                                }
+                            },
+                            "response": []
+                        }
+                    ]
+                },
+                {
+                    "name": "Delivery Partner",
+                    "item": [
+                        {
+                            "name": "Create Delivery Partner",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "fullName",
+                                            "value": "Driver Name",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+1234567890",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "vehicleName",
+                                            "value": "Bike",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "vehicleNumber",
+                                            "value": "MH01AB1234",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/delivery-partner",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "delivery-partner"
+                                    ]
+                                }
+                            },
+                            "response": []
+                        }
+                    ]
+                },
+                {
+                    "name": "Music & Entertainment",
+                    "item": [
+                        {
+                            "name": "Create Music Entity",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "businessName",
+                                            "value": "DJ Beats",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+1234567890",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "serviceLocation",
+                                            "value": "City",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "group",
+                                            "value": "DJ",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "price",
+                                            "value": "15000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/music-entertainment",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "music-entertainment"
+                                    ]
+                                }
+                            },
+                            "response": []
+                        }
+                    ]
+                },
+                {
+                    "name": "Bawarchi",
+                    "item": [
+                        {
+                            "name": "Create Bawarchi",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "businessName",
+                                            "value": "Chef Service",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+1234567890",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "fullName",
+                                            "value": "Chef",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "cuisineTypes",
+                                            "value": "[\"Indian\"]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "pricePerPlate",
+                                            "value": "200",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/bawarchi",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "bawarchi"
+                                    ]
+                                }
+                            },
+                            "response": []
+                        }
+                    ]
+                },
+                {
+                    "name": "Invitation Cards",
+                    "item": [
+                        {
+                            "name": "Create Invitation Card",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "productTitle",
+                                            "value": "Wedding Card",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "eventType",
+                                            "value": "Wedding",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "religion",
+                                            "value": "Hindu",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "cardType",
+                                            "value": "Modern",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "pricePerCard",
+                                            "value": "50",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/invitation-cards",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "invitation-cards"
+                                    ]
+                                }
+                            },
+                            "response": []
+                        }
+                    ]
+                }
+            ],
+            "auth": {
+                "type": "bearer",
+                "bearer": [
+                    {
+                        "key": "token",
+                        "value": "{{authToken}}",
+                        "type": "string"
+                    }
+                ]
+            },
+            "event": []
+        }
+    ],
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://localhost:5000",
+            "type": "string"
+        },
+        {
+            "key": "firebaseIdToken",
+            "value": "INSERT_VALID_FIREBASE_ID_TOKEN_HERE",
+            "type": "string"
+        },
+        {
+            "key": "authToken",
+            "value": "Bearer_Token_Will_Be_Auto_Set_Or_Paste_Here",
+            "type": "string"
+        }
+    ]
+}
