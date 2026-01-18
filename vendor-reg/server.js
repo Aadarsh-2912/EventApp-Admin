@@ -16,7 +16,7 @@ const db = getFirestore();
 
 // Import routes
 const vendorRoutes = require('./routes/vendorRoutes');
-const userRoutes = require('./routes/userRoutes');
+
 const protectedRoutes = require('./routes/protectedRoutes');
 const authRoutes = require('./routes/authRoutes');
 const invitationCardRoutes = require('./routes/ServiceRoutes/InvitationCard');
@@ -44,7 +44,7 @@ app.get('/health', (req, res) => {
 
 // API Routes
 app.use('/api/vendors', vendorRoutes);
-app.use('/api/users', userRoutes);
+
 app.use('/api', protectedRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/invitation-cards', invitationCardRoutes);

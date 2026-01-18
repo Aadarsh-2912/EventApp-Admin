@@ -1,0 +1,14 @@
+{
+    "name": "eventapp-backend-root",
+    "version": "1.0.0",
+    "description": "Root Orchestrator for EventApp Backend Services",
+    "private": true,
+    "scripts": {
+        "setup": "npm install && npm install --prefix vendor-reg && npm install --prefix user-apis",
+        "dev": "concurrently \"npm run dev --prefix vendor-reg\" \"npm run dev --prefix user-apis\"",
+        "start": "concurrently \"npm start --prefix vendor-reg\" \"npm start --prefix user-apis\""
+    },
+    "devDependencies": {
+        "concurrently": "^8.2.2"
+    }
+}
