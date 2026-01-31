@@ -27,7 +27,11 @@ app.get('/health', (req, res) => {
 });
 
 // API Routes
+// API Routes
 app.use('/api/users', userRoutes);
+app.use('/api/bookings', require('./routes/bookingRoutes'));
+app.use('/api/vendors', require('./routes/vendorRoutes'));
+
 
 const PORT = process.env.PORT || 5001; // Default to 5001 to avoid conflict with vendor app (5000)
 

@@ -2,7 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const router = express.Router();
 const { getFirestore, getAdmin } = require('../../config/firebase');
-const verifyToken = require('../../middlewares/verifyToken');
+const verifyToken = require('../../middlewares/authMiddleware');
 
 const db = getFirestore();
 const admin = getAdmin();

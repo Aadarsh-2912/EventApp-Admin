@@ -5,7 +5,7 @@
     "private": true,
     "scripts": {
         "setup": "npm install && npm install --prefix vendor-reg && npm install --prefix user-apis",
-        "dev": "concurrently \"npm run dev --prefix vendor-reg\" \"npm run dev --prefix user-apis\"",
+        "dev": "node server.js",
         "start": "concurrently \"npm start --prefix vendor-reg\" \"npm start --prefix user-apis\""
     },
     "devDependencies": {

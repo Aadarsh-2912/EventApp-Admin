@@ -1,0 +1,139 @@
+const { getFirestore } = require('../config/firebase');
+
+const db = getFirestore();
+const offersCollection = db.collection('offers');
+const vendorsCollection = db.collection('vendors');
+
+// Helper to map service category names to collection names
+const getServiceCollectionName = (serviceCategory) => {
+    // Map based on known categories from vendor registration
+    const map = {
+        'Photography': 'photography',
+        'Videography': 'photography', // Usually combined
+        'Catering': 'catering',
+        'Venue': 'venues', // Check exact collection name: Venue.js uses 'venues'
+        'Decoration': 'decoration',
+        'Florist': 'florist',
+        'Makeup': 'makeup',
+        'Car Rental': 'carRental', // Check CarRental.js: uses 'carRental'
+        'Religious Officiant': 'religiousOfficiant', // Guessing based on route file name
+        'Delivery Partner': 'deliveryPartner',
+        'Music & Entertainment': 'musicEntertainment',
+        'Bawarchi': 'bawarchi',
+        'Invitation Card': 'invitationCard'
+    };
+    return map[serviceCategory] || null;
+};
+
+const createOffer = async (req, res) => {
+    try {
+        const { uid } = req.user;
+        const { startDate, endDate, discountPercentage, description } = req.body;
+
+        // 1. Basic Validation
+        if (!startDate || !endDate || !discountPercentage || !description) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'All fields are required: startDate, endDate, discountPercentage, description'
+            });
+        }
+
+        // 2. Fetch Vendor Details
+        const vendorDoc = await vendorsCollection.doc(uid).get();
+        if (!vendorDoc.exists) {
+            return res.status(404).json({
+                status: 'error',
+                message: 'Vendor profile not found'
+            });
+        }
+        const vendorData = vendorDoc.data();
+        const serviceCategory = vendorData.service; // e.g., "Photography"
+
+        // 3. Fetch Service Details
+        let serviceDetails = {};
+        const collectionName = getServiceCollectionName(serviceCategory);
+
+        if (collectionName) {
+            const serviceSnapshot = await db.collection(collectionName)
+                .where('vendorId', '==', uid)
+                .limit(1)
+                .get();
+
+            if (!serviceSnapshot.empty) {
+                const serviceDoc = serviceSnapshot.docs[0];
+                serviceDetails = {
+                    id: serviceDoc.id,
+                    ...serviceDoc.data()
+                };
+            }
+        } else {
+            // Fallback: Try to find any service document if category mapping fails or is generic
+            // For now, we'll proceed with empty service details but log a warning
+            console.warn(`Could not map service category '${serviceCategory}' to a collection for vendor ${uid}`);
+        }
+
+        // 4. Create Offer Object
+        const offerData = {
+            vendorId: uid,
+            vendorName: vendorData.name || '',
+            businessName: vendorData.businessName || '',
+            vendorImage: vendorData.profileImage || '',
+            serviceCategory: serviceCategory || 'Unknown',
+            serviceDetails: serviceDetails, // Embedding the JSON as requested
+
+            startDate: startDate, // stored as string (ISO or DD/MM/YYYY as passed)
+            endDate: endDate,
+            discountPercentage: Number(discountPercentage),
+            description: description,
+
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            status: 'active' // Optional status field
+        };
+
+        // 5. Save to Firestore
+        const docRef = await offersCollection.add(offerData);
+
+        res.status(201).json({
+            status: 'success',
+            message: 'Offer created successfully',
+            data: {
+                offerId: docRef.id,
+                ...offerData
+            }
+        });
+
+    } catch (error) {
+        console.error('Error creating offer:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to create offer',
+            error: error.message
+        });
+    }
+};
+
+const getVendorOffers = async (req, res) => {
+    try {
+        const { uid } = req.user;
+        const snapshot = await offersCollection.where('vendorId', '==', uid).orderBy('createdAt', 'desc').get();
+
+        const offers = snapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }));
+
+        res.json({
+            status: 'success',
+            count: offers.length,
+            data: offers
+        });
+    } catch (error) {
+        res.status(500).json({ status: 'error', message: error.message });
+    }
+};
+
+module.exports = {
+    createOffer,
+    getVendorOffers
+};

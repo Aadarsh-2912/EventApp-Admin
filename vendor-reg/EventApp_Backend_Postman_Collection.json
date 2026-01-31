@@ -2,7 +2,7 @@
     "info": {
         "_postman_id": "event-app-vendor-reg-collection",
         "name": "EventApp Backend (Vendor & User)",
-        "description": "Collection for testing Vendor Registration and Service Management APIs. \n\n**Note**: Authentication now uses Firebase ID Tokens. You must obtain a valid ID Token from the client-side Firebase SDK (or a helper script) to use the Login/Signup endpoints.\n\n**Update**: Includes separation of Vendor (Port 5000) and User (Port 5001) services with Role-Based Auth.",
+        "description": "Collection for testing Vendor Registration and Service Management APIs. \n\n**Note**: Authentication now uses Firebase ID Tokens. You must obtain a valid ID Token from the client-side Firebase SDK (or a helper script) to use the Login/Signup endpoints.\n\n**Update**: Focused on Vendor services (Port 5000).",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "item": [
@@ -86,83 +86,6 @@
                         "description": "Logs in an existing vendor using a Firebase ID Token."
                     },
                     "response": []
-                }
-            ]
-        },
-        {
-            "name": "User Authentication",
-            "item": [
-                {
-                    "name": "User Signup (Verify ID Token)",
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"idToken\": \"{{firebaseIdToken}}\",\n  \"name\": \"Test User\",\n  \"email\": \"testuser@example.com\",\n  \"dateOfBirth\": \"1995-05-15\",\n  \"phoneNumber\": \"+919876543210\"\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/users/signup/verify",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "users",
-                                "signup",
-                                "verify"
-                            ]
-                        },
-                        "description": "Registers a new user (Customer) using a Firebase ID Token. Assigns `role: 'customer'`."
-                    }
-                },
-                {
-                    "name": "User Login (Verify ID Token)",
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "exec": [
-                                    "var jsonData = pm.response.json();",
-                                    "if (jsonData.status === 'success') {",
-                                    "    console.log(\"User Login Successful\");",
-                                    "}"
-                                ],
-                                "type": "text/javascript"
-                            }
-                        }
-                    ],
-                    "request": {
-                        "method": "POST",
-                        "header": [],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"idToken\": \"{{firebaseIdToken}}\"\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/users/login/verify",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "users",
-                                "login",
-                                "verify"
-                            ]
-                        },
-                        "description": "Logs in a user. Fails if the user is a Vendor."
-                    }
                 }
             ]
         },
