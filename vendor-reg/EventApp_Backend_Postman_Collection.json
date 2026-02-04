@@ -2,7 +2,7 @@
     "info": {
         "_postman_id": "event-app-vendor-reg-collection",
         "name": "EventApp Backend (Vendor & User)",
-        "description": "Collection for testing Vendor Registration and Service Management APIs. \n\n**Note**: Authentication now uses Firebase ID Tokens. You must obtain a valid ID Token from the client-side Firebase SDK (or a helper script) to use the Login/Signup endpoints.\n\n**Update**: Focused on Vendor services (Port 5000).",
+        "description": "Collection for testing Vendor Registration and Service Management APIs. \n\n**Update**: Implemented Backend-driven Two-Stage OTP Authentication for both Signup and Login.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "item": [
@@ -10,13 +10,43 @@
             "name": "Vendor Authentication",
             "item": [
                 {
-                    "name": "Vendor Signup (Verify ID Token)",
+                    "name": "1. Initiate Signup (Validate Details)",
                     "request": {
                         "method": "POST",
                         "header": [],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"idToken\": \"{{firebaseIdToken}}\",\n  \"name\": \"Test Vendor\",\n  \"businessName\": \"Test Business\",\n  \"email\": \"testvendor@example.com\",\n  \"phoneNumber\": \"+919883866948\",\n  \"termsAndConditions\": true,\n  \"service\": \"venue\",\n  \"businessAddress\": {\n    \"address\": \"123 Vendor St\",\n    \"location\": {\n      \"coordinates\": [78.4867, 17.3850]\n    }\n  }\n}",
+                            "raw": "{\n  \"name\": \"Test Vendor\",\n  \"businessName\": \"Test Business\",\n  \"email\": \"testvendor@example.com\",\n  \"phoneNumber\": \"+919883866948\",\n  \"termsAndConditions\": true,\n  \"whatsappNumber\": true,\n  \"businessAddress\": {\n    \"address\": \"123 Vendor St\",\n    \"location\": {\n      \"coordinates\": [78.4867, 17.3850]\n    }\n  }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/vendors/signup/initiate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "vendors",
+                                "signup",
+                                "initiate"
+                            ]
+                        },
+                        "description": "Step 1: Validates vendor details. Returns a `tempSignupId`. \n\n**Next Step**: The mobile app should now use the Firebase SDK to send an SMS to the user's phone."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "2. Verify Signup (Firebase ID Token)",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"idToken\": \"{{firebaseIdToken}}\",\n  \"tempSignupId\": \"{{tempSignupId}}\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -35,30 +65,42 @@
                                 "verify"
                             ]
                         },
-                        "description": "Registers a new vendor using a Firebase ID Token. The token must contain a verified phone number.\n\n**To get a test token:**\nRun: `node scripts/get-id-token.js \"+919883866948\"`\nCopy the token and set the `{{firebaseIdToken}}` variable."
+                        "description": "Step 2: After the user verifies the SMS on their phone, the app gets an `idToken` from Firebase. Send that token and the `tempSignupId` here to complete registration."
                     },
                     "response": []
                 },
                 {
-                    "name": "Vendor Login (Verify ID Token)",
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "exec": [
-                                    "var jsonData = pm.response.json();",
-                                    "if (jsonData.status === 'success' && jsonData.data && jsonData.data.vendor) {",
-                                    "    // Note: The backend verification doesn't return a JWT token for the backend itself usually, ",
-                                    "    // but relies on the Firebase ID Token being sent as a Bearer token for protected routes.",
-                                    "    // Typically the client would use the SAME ID Token used for login as the Bearer token.",
-                                    "    pm.collectionVariables.set(\"authToken\", pm.collectionVariables.get(\"firebaseIdToken\"));",
-                                    "    console.log(\"Auth token set from verified ID token\");",
-                                    "}"
-                                ],
-                                "type": "text/javascript"
+                    "name": "3. Initiate Login (Check Vendor)",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"phoneNumber\": \"+919883866948\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
                             }
-                        }
-                    ],
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/vendors/login/initiate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "vendors",
+                                "login",
+                                "initiate"
+                            ]
+                        },
+                        "description": "Optional: Checks if a vendor account exists for this phone number before triggering Firebase SMS."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "4. Verify Login (Firebase ID Token)",
                     "request": {
                         "method": "POST",
                         "header": [],
@@ -83,7 +125,7 @@
                                 "verify"
                             ]
                         },
-                        "description": "Logs in an existing vendor using a Firebase ID Token."
+                        "description": "Verifies the Firebase ID Token (obtained after client-side SMS verification) and logs the vendor in."
                     },
                     "response": []
                 }
@@ -1171,12 +1213,17 @@
     "variable": [
         {
             "key": "firebaseIdToken",
-            "value": "INSERT_VALID_FIREBASE_ID_TOKEN_HERE",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "tempSignupId",
+            "value": "",
             "type": "string"
         },
         {
             "key": "authToken",
-            "value": "Bearer_Token_Will_Be_Auto_Set_Or_Paste_Here",
+            "value": "",
             "type": "string"
         },
         {

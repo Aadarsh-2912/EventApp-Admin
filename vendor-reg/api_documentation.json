@@ -8,7 +8,7 @@
                 "name": "Initiate Signup",
                 "method": "POST",
                 "path": "/signup/initiate",
-                "description": "Starts the signup process by validating details and sending an OTP to the phone number.",
+                "description": "Validates vendor details and returns a tempSignupId. The mobile app should then proceed with Firebase Phone Auth.",
                 "test_payload": {
                     "name": "John Doe",
                     "businessName": "John's Events",
@@ -24,14 +24,13 @@
                     "email": "john@example.com",
                     "phoneNumber": "+1234567890",
                     "termsAndConditions": true,
-                    "service": "catering"
+                    "whatsappNumber": true
                 },
                 "success_response": {
                     "status": "success",
-                    "message": "OTP sent successfully",
+                    "message": "Details validated. Please proceed with Firebase Phone Verification.",
                     "data": {
                         "phoneNumber": "+1234567890",
-                        "expiresIn": "10 minutes",
                         "tempSignupId": "temp_id_123"
                     }
                 }
@@ -40,10 +39,9 @@
                 "name": "Verify Signup",
                 "method": "POST",
                 "path": "/signup/verify",
-                "description": "Verifies the OTP and creates the vendor account.",
+                "description": "Verifies the Firebase ID Token (from client SMS) and completes registration.",
                 "test_payload": {
-                    "phoneNumber": "+1234567890",
-                    "otp": "1234",
+                    "idToken": "firebase_id_token_from_client",
                     "tempSignupId": "temp_id_123"
                 },
                 "success_response": {
@@ -61,36 +59,32 @@
                 "name": "Initiate Login",
                 "method": "POST",
                 "path": "/login/initiate",
-                "description": "Starts the login process by sending an OTP to the registered phone number.",
+                "description": "Optional: Checks if a vendor exists with this phone number.",
                 "test_payload": {
                     "phoneNumber": "+1234567890"
                 },
                 "success_response": {
                     "status": "success",
-                    "message": "OTP sent successfully",
-                    "data": {
-                        "phoneNumber": "+1234567890",
-                        "expiresIn": "10 minutes"
-                    }
+                    "message": "Vendor exists. Please proceed with Firebase SMS."
                 }
             },
             {
                 "name": "Verify Login",
                 "method": "POST",
                 "path": "/login/verify",
-                "description": "Verifies OTP and returns a custom authentication token.",
+                "description": "Verifies Firebase ID Token and returns vendor profile.",
                 "test_payload": {
-                    "phoneNumber": "+1234567890",
-                    "otp": "1234"
+                    "idToken": "firebase_id_token_from_client"
                 },
                 "success_response": {
                     "status": "success",
                     "message": "Login successful",
                     "data": {
-                        "customToken": "eyJhbGciOi...",
                         "vendor": {
                             "vendorId": "firebase_uid_123",
-                            "email": "john@example.com"
+                            "name": "John Doe",
+                            "email": "john@example.com",
+                            "phoneNumber": "+1234567890"
                         }
                     }
                 }

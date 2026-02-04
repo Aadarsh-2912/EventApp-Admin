@@ -106,9 +106,8 @@ Initiate vendor signup and send OTP to phone number.
   },
   "email": "john@eventsolutions.com",
   "phoneNumber": "+1234567890",
-  "whatsappNumber": "+1234567890", // optional
+  "whatsappNumber": true,
   "termsAndConditions": true,
-  "service": "venue",
   "password": "securePassword123"
 }
 ```

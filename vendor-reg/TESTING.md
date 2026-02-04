@@ -51,7 +51,7 @@ curl -X POST http://localhost:5000/api/vendors/signup/initiate \
     "email": "john@example.com",
     "phoneNumber": "+1234567890",
     "termsAndConditions": true,
-    "service": "venue",
+    "whatsappNumber": true,
     "password": "SecurePass123!"
   }'
 ```
