@@ -5,6 +5,16 @@
         "description": "Collection for testing User Signin/Signup, Vendor Discovery, and Booking APIs.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{idToken}}",
+                "type": "string"
+            }
+        ]
+    },
     "item": [
         {
             "name": "Auth",
@@ -24,12 +34,13 @@
                             "raw": "{\n    \"idToken\": \"{{idToken}}\",\n    \"email\": \"testuser@example.com\",\n    \"name\": \"Test User\",\n    \"phoneNumber\": \"+919876543210\"\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/users/signup",
+                            "raw": "{{baseUrl}}/api/user/users/signup",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "users",
                                 "signup"
                             ]
@@ -51,12 +62,13 @@
                             "raw": "{\n    \"idToken\": \"{{idToken}}\"\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/users/signin",
+                            "raw": "{{baseUrl}}/api/user/users/signin",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "users",
                                 "signin"
                             ]
@@ -67,19 +79,15 @@
                     "name": "Get Profile",
                     "request": {
                         "method": "GET",
-                        "header": [
-                            {
-                                "key": "Authorization",
-                                "value": "Bearer {{idToken}}"
-                            }
-                        ],
+                        "header": [],
                         "url": {
-                            "raw": "{{baseUrl}}/api/users/profile",
+                            "raw": "{{baseUrl}}/api/user/users/profile",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "users",
                                 "profile"
                             ]
@@ -96,12 +104,13 @@
                     "request": {
                         "method": "GET",
                         "url": {
-                            "raw": "{{baseUrl}}/api/vendors/available?category=Venue",
+                            "raw": "{{baseUrl}}/api/user/vendors/available?category=Venue",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "vendors",
                                 "available"
                             ],
@@ -119,12 +128,13 @@
                     "request": {
                         "method": "GET",
                         "url": {
-                            "raw": "{{baseUrl}}/api/vendors/:id",
+                            "raw": "{{baseUrl}}/api/user/vendors/:id",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "vendors",
                                 ":id"
                             ],
@@ -142,12 +152,13 @@
                     "request": {
                         "method": "GET",
                         "url": {
-                            "raw": "{{baseUrl}}/api/vendors/:id/availability?date=2024-12-25",
+                            "raw": "{{baseUrl}}/api/user/vendors/:id/availability?date=2024-12-25",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "vendors",
                                 ":id",
                                 "availability"
@@ -187,12 +198,13 @@
                             "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Venue\",\n    \"services\": [\"v1\"],\n    \"serviceDetails\": {\n        \"v1\": { \"vendorId\": \"v1\", \"name\": \"Royal Venue\", \"type\": \"Venue\", \"totalAmount\": 50000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\",\n    \"guestCount\": 200\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings",
+                            "raw": "{{baseUrl}}/api/user/bookings",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "bookings"
                             ]
                         }
@@ -213,12 +225,13 @@
                             "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Catering\",\n    \"services\": [\"c1\"],\n    \"serviceDetails\": {\n        \"c1\": { \"vendorId\": \"c1\", \"name\": \"Gourmet Eats\", \"type\": \"Catering\", \"totalAmount\": 20000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\",\n    \"guestCount\": 100\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings",
+                            "raw": "{{baseUrl}}/api/user/bookings",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "bookings"
                             ]
                         }
@@ -239,12 +252,13 @@
                             "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Photography\",\n    \"services\": [\"p1\"],\n    \"serviceDetails\": {\n        \"p1\": { \"vendorId\": \"p1\", \"name\": \"Lens Magic\", \"type\": \"Photography\", \"totalAmount\": 15000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings",
+                            "raw": "{{baseUrl}}/api/user/bookings",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "bookings"
                             ]
                         }
@@ -265,12 +279,13 @@
                             "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Makeup Artist\",\n    \"services\": [\"m1\"],\n    \"serviceDetails\": {\n        \"m1\": { \"vendorId\": \"m1\", \"name\": \"Bridal Glow\", \"type\": \"Makeup Artist\", \"totalAmount\": 10000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings",
+                            "raw": "{{baseUrl}}/api/user/bookings",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "bookings"
                             ]
                         }
@@ -291,12 +306,13 @@
                             "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Florist\",\n    \"services\": [\"f1\"],\n    \"serviceDetails\": {\n        \"f1\": { \"vendorId\": \"f1\", \"name\": \"Rose Petals\", \"type\": \"Florist\", \"totalAmount\": 5000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings",
+                            "raw": "{{baseUrl}}/api/user/bookings",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "bookings"
                             ]
                         }
@@ -317,12 +333,13 @@
                             "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Decoration\",\n    \"services\": [\"d1\"],\n    \"serviceDetails\": {\n        \"d1\": { \"vendorId\": \"d1\", \"name\": \"Grand Decor\", \"type\": \"Decoration\", \"totalAmount\": 30000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings",
+                            "raw": "{{baseUrl}}/api/user/bookings",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "bookings"
                             ]
                         }
@@ -343,12 +360,13 @@
                             "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Music & Entertainment\",\n    \"services\": [\"mus1\"],\n    \"serviceDetails\": {\n        \"mus1\": { \"vendorId\": \"mus1\", \"name\": \"DJ Beats\", \"type\": \"Music & Entertainment\", \"totalAmount\": 15000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings",
+                            "raw": "{{baseUrl}}/api/user/bookings",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "bookings"
                             ]
                         }
@@ -369,12 +387,13 @@
                             "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Invitation Cards\",\n    \"services\": [\"inv1\"],\n    \"serviceDetails\": {\n        \"inv1\": { \"vendorId\": \"inv1\", \"name\": \"Royal Cards\", \"type\": \"Invitation Cards\", \"totalAmount\": 8000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings",
+                            "raw": "{{baseUrl}}/api/user/bookings",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "bookings"
                             ]
                         }
@@ -395,12 +414,13 @@
                             "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Car Rental\",\n    \"services\": [\"car1\"],\n    \"serviceDetails\": {\n        \"car1\": { \"vendorId\": \"car1\", \"name\": \"Luxury Rides\", \"type\": \"Car Rental\", \"totalAmount\": 12000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings",
+                            "raw": "{{baseUrl}}/api/user/bookings",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "bookings"
                             ]
                         }
@@ -421,12 +441,13 @@
                             "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Bawarchi\",\n    \"services\": [\"baw1\"],\n    \"serviceDetails\": {\n        \"baw1\": { \"vendorId\": \"baw1\", \"name\": \"Master Chef\", \"type\": \"Bawarchi\", \"totalAmount\": 25000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings",
+                            "raw": "{{baseUrl}}/api/user/bookings",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "bookings"
                             ]
                         }
@@ -447,12 +468,13 @@
                             "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Religious Officiant\",\n    \"services\": [\"off1\"],\n    \"serviceDetails\": {\n        \"off1\": { \"vendorId\": \"off1\", \"name\": \"Holy Services\", \"type\": \"Religious Officiant\", \"totalAmount\": 7000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings",
+                            "raw": "{{baseUrl}}/api/user/bookings",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "bookings"
                             ]
                         }
@@ -473,12 +495,13 @@
                             "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Delivery Partner\",\n    \"services\": [\"del1\"],\n    \"serviceDetails\": {\n        \"del1\": { \"vendorId\": \"del1\", \"name\": \"Speedy Delivery\", \"type\": \"Delivery Partner\", \"totalAmount\": 2000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings",
+                            "raw": "{{baseUrl}}/api/user/bookings",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "bookings"
                             ]
                         }
@@ -489,12 +512,13 @@
                     "request": {
                         "method": "GET",
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings/:id",
+                            "raw": "{{baseUrl}}/api/user/bookings/:id",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "bookings",
                                 ":id"
                             ],
@@ -522,14 +546,22 @@
                             "raw": "{\n    \"bookingId\": \"BOOKING_ID\",\n    \"paymentId\": \"PAY_123\",\n    \"status\": \"success\"\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings/confirm-payment",
+                            "raw": "{{baseUrl}}/api/user/bookings/:bookingId/confirm-payment",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "bookings",
+                                ":bookingId",
                                 "confirm-payment"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "bookingId",
+                                    "value": "BOOKING_ID"
+                                }
                             ]
                         }
                     }
@@ -560,7 +592,7 @@
     "variable": [
         {
             "key": "baseUrl",
-            "value": "http://localhost:5001"
+            "value": "http://localhost:8000"
         },
         {
             "key": "idToken",

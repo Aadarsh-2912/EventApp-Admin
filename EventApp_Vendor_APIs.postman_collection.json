@@ -20,12 +20,13 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/vendor/profile",
+                            "raw": "{{baseUrl}}/api/portal/vendor/profile",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "portal",
                                 "vendor",
                                 "profile"
                             ]
@@ -53,12 +54,13 @@
                             }
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/vendor/profile",
+                            "raw": "{{baseUrl}}/api/portal/vendor/profile",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "portal",
                                 "vendor",
                                 "profile"
                             ]
@@ -82,12 +84,13 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings",
+                            "raw": "{{baseUrl}}/api/portal/bookings",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "portal",
                                 "bookings"
                             ]
                         }
@@ -105,12 +108,13 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings/booked-dates",
+                            "raw": "{{baseUrl}}/api/portal/bookings/booked-dates",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "portal",
                                 "bookings",
                                 "booked-dates"
                             ]
@@ -129,12 +133,13 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings/:id",
+                            "raw": "{{baseUrl}}/api/portal/bookings/:id",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "portal",
                                 "bookings",
                                 ":id"
                             ],
@@ -164,12 +169,13 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{baseUrl}}/api/offers",
+                            "raw": "{{baseUrl}}/api/portal/offers",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "portal",
                                 "offers"
                             ]
                         }
@@ -196,12 +202,13 @@
                             }
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/offers",
+                            "raw": "{{baseUrl}}/api/portal/offers",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "portal",
                                 "offers"
                             ]
                         }
@@ -227,7 +234,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/venues",
+                                    "raw": "{{baseUrl}}/api/portal/venues",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -269,7 +276,7 @@
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/venues/:id",
+                                    "raw": "{{baseUrl}}/api/portal/venues/:id",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -303,7 +310,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/catering",
+                                    "raw": "{{baseUrl}}/api/portal/catering",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -340,7 +347,7 @@
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/catering/:id",
+                                    "raw": "{{baseUrl}}/api/portal/catering/:id",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -374,7 +381,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/photography",
+                                    "raw": "{{baseUrl}}/api/portal/photography",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -411,7 +418,7 @@
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/photography/:id",
+                                    "raw": "{{baseUrl}}/api/portal/photography/:id",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -445,7 +452,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/invitation-cards",
+                                    "raw": "{{baseUrl}}/api/portal/invitation-cards",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -482,7 +489,7 @@
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/invitation-cards/:id",
+                                    "raw": "{{baseUrl}}/api/portal/invitation-cards/:id",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -516,7 +523,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/decoration",
+                                    "raw": "{{baseUrl}}/api/portal/decoration",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -553,7 +560,7 @@
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/decoration/:id",
+                                    "raw": "{{baseUrl}}/api/portal/decoration/:id",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -587,7 +594,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/florist",
+                                    "raw": "{{baseUrl}}/api/portal/florist",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -624,7 +631,7 @@
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/florist/:id",
+                                    "raw": "{{baseUrl}}/api/portal/florist/:id",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -658,7 +665,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/makeup",
+                                    "raw": "{{baseUrl}}/api/portal/makeup",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -695,7 +702,7 @@
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/makeup/:id",
+                                    "raw": "{{baseUrl}}/api/portal/makeup/:id",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -729,7 +736,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/bawarchi",
+                                    "raw": "{{baseUrl}}/api/portal/bawarchi",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -766,7 +773,7 @@
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/bawarchi/:id",
+                                    "raw": "{{baseUrl}}/api/portal/bawarchi/:id",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -800,7 +807,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/religious-officiant",
+                                    "raw": "{{baseUrl}}/api/portal/religious-officiant",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -837,7 +844,7 @@
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/religious-officiant/:id",
+                                    "raw": "{{baseUrl}}/api/portal/religious-officiant/:id",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -871,7 +878,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/car-rental",
+                                    "raw": "{{baseUrl}}/api/portal/car-rental",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -903,7 +910,7 @@
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/car-rental/:id",
+                                    "raw": "{{baseUrl}}/api/portal/car-rental/:id",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -937,7 +944,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/music-entertainment",
+                                    "raw": "{{baseUrl}}/api/portal/music-entertainment",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -974,7 +981,7 @@
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/music-entertainment/:id",
+                                    "raw": "{{baseUrl}}/api/portal/music-entertainment/:id",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -1008,7 +1015,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/delivery-partner",
+                                    "raw": "{{baseUrl}}/api/portal/delivery-partner",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -1045,7 +1052,7 @@
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/delivery-partner/:id",
+                                    "raw": "{{baseUrl}}/api/portal/delivery-partner/:id",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -1071,7 +1078,7 @@
     "variable": [
         {
             "key": "baseUrl",
-            "value": "http://localhost:5002",
+            "value": "http://localhost:8000",
             "type": "string"
         },
         {

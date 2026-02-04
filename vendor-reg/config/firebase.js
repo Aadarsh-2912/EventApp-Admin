@@ -3,7 +3,8 @@ const admin = require('firebase-admin');
 let firebaseApp = null;
 
 const initFirebase = () => {
-  if (firebaseApp) {
+  if (admin.apps.length > 0) {
+    if (!firebaseApp) firebaseApp = admin.app();
     console.info('[Firebase] Already initialized.');
     return firebaseApp;
   }

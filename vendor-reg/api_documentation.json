@@ -1,7 +1,7 @@
 [
     {
         "category": "Vendor Authentication",
-        "base_url": "/api/vendors",
+        "base_url": "/api/reg/vendors",
         "description": "Phone number & OTP based authentication for vendors",
         "endpoints": [
             {
@@ -93,7 +93,7 @@
     },
     {
         "category": "Services (Core)",
-        "base_url": "/api",
+        "base_url": "/api/portal",
         "description": "CRUD operations for specific vendor services. All create (POST) endpoints require Multipart/Form-Data for image uploads and a Bearer Token.",
         "endpoints": [
             {
@@ -735,7 +735,7 @@
     },
     {
         "category": "General Authentication",
-        "base_url": "/api/auth",
+        "base_url": "/api/reg/auth",
         "description": "Utilities for verifying tokens.",
         "endpoints": [
             {
