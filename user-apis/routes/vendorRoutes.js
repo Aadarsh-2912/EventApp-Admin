@@ -1,6 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const vendorController = require('../controllers/vendorController');
+const authMiddleware = require('../middlewares/authMiddleware');
+
+// Protect all vendor lookup routes
+router.use(authMiddleware);
 
 // Get available vendors by service category
 router.get('/available', vendorController.getVendorsByService);

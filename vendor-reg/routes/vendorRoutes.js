@@ -3,6 +3,8 @@ const router = express.Router();
 const { getFirestore, getAdmin } = require('../config/firebase');
 const { v4: uuidv4 } = require('uuid');
 const { formatPhoneNumber, sendOTP } = require('../utils/smsService');
+const verifyToken = require('../middlewares/verifyToken');
+
 
 const db = getFirestore();
 const admin = getAdmin();
@@ -458,7 +460,7 @@ router.post('/login/resend-otp', async (req, res) => {
 });
 
 // Get all vendors
-router.get('/', async (req, res) => {
+router.get('/', verifyToken, async (req, res) => {
   try {
     const snapshot = await vendorsCollection.get();
     const vendors = snapshot.docs
@@ -479,7 +481,7 @@ router.get('/', async (req, res) => {
 });
 
 // Get single vendor by ID
-router.get('/:id', async (req, res) => {
+router.get('/:id', verifyToken, async (req, res) => {
   try {
     const doc = await vendorsCollection.doc(req.params.id).get();
     const vendor = formatVendor(doc);
@@ -586,7 +588,7 @@ router.post('/', async (req, res) => {
 
 
 // Update vendor
-router.put('/:id', async (req, res) => {
+router.put('/:id', verifyToken, async (req, res) => {
   try {
     const docRef = vendorsCollection.doc(req.params.id);
     const existingDoc = await docRef.get();
@@ -642,7 +644,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // Delete vendor
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', verifyToken, async (req, res) => {
   try {
     const docRef = vendorsCollection.doc(req.params.id);
     const existingDoc = await docRef.get();
