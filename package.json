@@ -4,8 +4,7 @@
     "description": "Root Orchestrator for EventApp Backend Services",
     "private": true,
     "scripts": {
-        "setup": "npm install && npm install --prefix vendor-reg && npm install --prefix user-apis && npm install --prefix vendor-portal",
-        "postinstall": "npm install --prefix vendor-reg && npm install --prefix user-apis && npm install --prefix vendor-portal",
+        "setup": "npm install",
         "dev": "nodemon server.js",
         "start": "node server.js"
     },
