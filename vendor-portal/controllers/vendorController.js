@@ -27,6 +27,7 @@ const getVendorProfile = async (req, res) => {
                 vendorId: doc.id,
                 ...vendorData,
                 // Format timestamps
+                dateOfBirth: vendorData.dateOfBirth?.toDate ? vendorData.dateOfBirth.toDate().toISOString() : vendorData.dateOfBirth,
                 createdAt: vendorData.createdAt?.toDate ? vendorData.createdAt.toDate().toISOString() : vendorData.createdAt,
                 updatedAt: vendorData.updatedAt?.toDate ? vendorData.updatedAt.toDate().toISOString() : vendorData.updatedAt
             }
@@ -49,7 +50,7 @@ const updateVendorProfile = async (req, res) => {
         const updates = req.body;
 
         // Prevent updating critical fields that shouldn't be changed directly or require special handling
-        const forbiddenUpdates = ['vendorId', 'authUid', 'createdAt', 'role', 'service']; // Service usually changed via admin or specific flow
+        const forbiddenUpdates = ['vendorId', 'authUid', 'createdAt', 'role', 'service', 'phoneNumber']; // Service usually changed via admin or specific flow
 
         const cleanUpdates = Object.keys(updates)
             .filter(key => !forbiddenUpdates.includes(key) && updates[key] !== undefined)
@@ -83,6 +84,7 @@ const updateVendorProfile = async (req, res) => {
             data: {
                 vendorId: updatedDoc.id,
                 ...vendorData,
+                dateOfBirth: vendorData.dateOfBirth?.toDate ? vendorData.dateOfBirth.toDate().toISOString() : vendorData.dateOfBirth,
                 createdAt: vendorData.createdAt?.toDate ? vendorData.createdAt.toDate().toISOString() : vendorData.createdAt,
                 updatedAt: vendorData.updatedAt?.toDate || vendorData.updatedAt?.toISOString ? vendorData.updatedAt.toISOString() : vendorData.updatedAt
             }

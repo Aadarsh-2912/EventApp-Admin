@@ -146,6 +146,8 @@ router.post('/signup/initiate', async (req, res) => {
     await tempSignupCollection.doc(tempSignupId).set({
       ...payload,
       phoneNumber: formattedPhone,
+      dateOfBirth: payload.dateOfBirth || null,
+      gender: payload.gender || null,
       expiresAt: new Date(Date.now() + 30 * 60 * 1000),
       createdAt: admin.firestore.FieldValue.serverTimestamp()
     });
