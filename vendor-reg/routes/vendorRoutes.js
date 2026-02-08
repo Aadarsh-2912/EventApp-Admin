@@ -32,6 +32,7 @@ const formatVendor = (doc) => {
   return {
     vendorId: doc.id,
     ...data,
+    dateOfBirth: formatTimestamp(data.dateOfBirth),
     createdAt: formatTimestamp(data.createdAt),
     updatedAt: formatTimestamp(data.updatedAt)
   };
@@ -556,6 +557,8 @@ router.post('/', async (req, res) => {
     const docRef = await vendorsCollection.doc(userRecord.uid).set({
       ...vendorData,
       authUid: userRecord.uid,
+      dateOfBirth: vendorData.dateOfBirth || null,
+      gender: vendorData.gender || null,
       createdAt: timestamp,
       updatedAt: timestamp,
     });
