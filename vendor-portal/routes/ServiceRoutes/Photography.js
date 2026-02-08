@@ -139,6 +139,9 @@ const validatePhotographyPayload = (payload, { isUpdate = false } = {}) => {
     if (photoDetails.deliveryOfPhotosInDays !== undefined && isNaN(Number(photoDetails.deliveryOfPhotosInDays))) {
       errors.push('photographyDetails.deliveryOfPhotosInDays must be a number');
     }
+    if (photoDetails.inclusions !== undefined && !Array.isArray(photoDetails.inclusions)) {
+      errors.push('photographyDetails.inclusions must be an array');
+    }
     if (photoDetails.photoDeliveryMethod !== undefined && !Array.isArray(photoDetails.photoDeliveryMethod)) {
       errors.push('photographyDetails.photoDeliveryMethod must be an array');
     }
@@ -167,11 +170,14 @@ const validatePhotographyPayload = (payload, { isUpdate = false } = {}) => {
     if (videoDetails.teamMembers !== undefined && isNaN(Number(videoDetails.teamMembers))) {
       errors.push('videographyDetails.teamMembers must be a number');
     }
+    if (videoDetails.inclusions !== undefined && !Array.isArray(videoDetails.inclusions)) {
+      errors.push('videographyDetails.inclusions must be an array');
+    }
     if (videoDetails.videoDeliveryMethod !== undefined && !Array.isArray(videoDetails.videoDeliveryMethod)) {
       errors.push('videographyDetails.videoDeliveryMethod must be an array');
     }
     if (videoDetails.videoResolution !== undefined) {
-      const validResolutions = ['4k UHD (2160k)', 'Full HD (1080p)'];
+      const validResolutions = ['4k UHD (2160p)', 'Full HD (1080p)'];
       if (!validResolutions.includes(videoDetails.videoResolution)) {
         errors.push(`videographyDetails.videoResolution must be one of: ${validResolutions.join(', ')}`);
       }
@@ -196,7 +202,7 @@ const validatePhotographyPayload = (payload, { isUpdate = false } = {}) => {
       errors.push('droneVideographyDetails.numberOfDrones must be a number');
     }
     if (droneDetails.dronesVideoResolution !== undefined) {
-      const validResolutions = ['4k UHD (2160k)', 'Full HD (1080p)'];
+      const validResolutions = ['4k UHD (2160p)', 'Full HD (1080p)'];
       if (!validResolutions.includes(droneDetails.dronesVideoResolution)) {
         errors.push(`droneVideographyDetails.dronesVideoResolution must be one of: ${validResolutions.join(', ')}`);
       }
@@ -300,6 +306,25 @@ router.post(
           payload.droneVideographyDetails = JSON.parse(payload.droneVideographyDetails);
         } catch {
           payload.droneVideographyDetails = {};
+        }
+      }
+
+      // Further parse inclusions and delivery methods if they are strings within the detail objects
+      if (payload.photographyDetails) {
+        if (typeof payload.photographyDetails.inclusions === 'string') {
+          try { payload.photographyDetails.inclusions = JSON.parse(payload.photographyDetails.inclusions); } catch { payload.photographyDetails.inclusions = [payload.photographyDetails.inclusions]; }
+        }
+        if (typeof payload.photographyDetails.photoDeliveryMethod === 'string') {
+          try { payload.photographyDetails.photoDeliveryMethod = JSON.parse(payload.photographyDetails.photoDeliveryMethod); } catch { payload.photographyDetails.photoDeliveryMethod = [payload.photographyDetails.photoDeliveryMethod]; }
+        }
+      }
+
+      if (payload.videographyDetails) {
+        if (typeof payload.videographyDetails.inclusions === 'string') {
+          try { payload.videographyDetails.inclusions = JSON.parse(payload.videographyDetails.inclusions); } catch { payload.videographyDetails.inclusions = [payload.videographyDetails.inclusions]; }
+        }
+        if (typeof payload.videographyDetails.videoDeliveryMethod === 'string') {
+          try { payload.videographyDetails.videoDeliveryMethod = JSON.parse(payload.videographyDetails.videoDeliveryMethod); } catch { payload.videographyDetails.videoDeliveryMethod = [payload.videographyDetails.videoDeliveryMethod]; }
         }
       }
 
@@ -602,6 +627,25 @@ router.put(
           payload.droneVideographyDetails = JSON.parse(payload.droneVideographyDetails);
         } catch {
           payload.droneVideographyDetails = {};
+        }
+      }
+
+      // Further parse inclusions and delivery methods if they are strings within the detail objects
+      if (payload.photographyDetails) {
+        if (typeof payload.photographyDetails.inclusions === 'string') {
+          try { payload.photographyDetails.inclusions = JSON.parse(payload.photographyDetails.inclusions); } catch { payload.photographyDetails.inclusions = [payload.photographyDetails.inclusions]; }
+        }
+        if (typeof payload.photographyDetails.photoDeliveryMethod === 'string') {
+          try { payload.photographyDetails.photoDeliveryMethod = JSON.parse(payload.photographyDetails.photoDeliveryMethod); } catch { payload.photographyDetails.photoDeliveryMethod = [payload.photographyDetails.photoDeliveryMethod]; }
+        }
+      }
+
+      if (payload.videographyDetails) {
+        if (typeof payload.videographyDetails.inclusions === 'string') {
+          try { payload.videographyDetails.inclusions = JSON.parse(payload.videographyDetails.inclusions); } catch { payload.videographyDetails.inclusions = [payload.videographyDetails.inclusions]; }
+        }
+        if (typeof payload.videographyDetails.videoDeliveryMethod === 'string') {
+          try { payload.videographyDetails.videoDeliveryMethod = JSON.parse(payload.videographyDetails.videoDeliveryMethod); } catch { payload.videographyDetails.videoDeliveryMethod = [payload.videographyDetails.videoDeliveryMethod]; }
         }
       }
 

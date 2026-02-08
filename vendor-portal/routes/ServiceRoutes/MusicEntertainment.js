@@ -9,10 +9,10 @@ const admin = getAdmin();
 const bucket = admin.storage().bucket();
 const musicEntertainmentCollection = db.collection('musicEntertainment');
 
-// 🔹 Multer for image uploads (store temporarily in memory)
+// 🔹 Multer for media uploads (store temporarily in memory)
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit for images
+  limits: { fileSize: 50 * 1024 * 1024 } // 50MB limit for video support
 });
 
 // 🔹 Format Firestore timestamp
@@ -134,33 +134,61 @@ const validateMusicEntertainmentPayload = (payload, { isUpdate = false } = {}) =
     errors.push('extraChargesPerHour must be a positive number');
   }
 
-  // Validate description (optional, but if provided should be a string)
+  // Validate description (optional)
   if (payload.description !== undefined && typeof payload.description !== 'string') {
     errors.push('description must be a string');
+  }
+
+  // Validate media array (optional)
+  if (payload.media !== undefined) {
+    if (!Array.isArray(payload.media)) {
+      errors.push('media must be an array');
+    } else {
+      const videoCount = payload.media.filter(m => m.type === 'video').length;
+      if (videoCount > 1) {
+        errors.push('Only one video is allowed in media');
+      }
+      // tagService is not required for Music & Entertainment
+    }
   }
 
   return errors;
 };
 
-// 🔹 Helper: Upload image to Firebase Storage
-async function uploadImageToFirebase(fileBuffer, filename, folder) {
+// 🔹 Helper: Upload media to Firebase Storage
+async function uploadMediaToFirebase(fileBuffer, filename, folder, contentType) {
   const file = bucket.file(`${folder}/${Date.now()}_${filename}`);
   await file.save(fileBuffer, {
-    metadata: { contentType: 'image/jpeg' },
+    metadata: { contentType: contentType || 'image/jpeg' },
   });
   await file.makePublic();
   return file.publicUrl();
 }
 
-// 🔹 POST /api/music-entertainment (Create Music & Entertainment Service)
+// 🔹 Helper: Determine file type from mimetype
+function getFileType(mimetype) {
+  if (mimetype.startsWith('video/')) return 'video';
+  if (mimetype.startsWith('image/')) return 'image';
+  return 'image';
+}
+
 router.post(
   '/',
   verifyToken,
-  upload.array('images', 20), // Allow up to 20 images
+  upload.array('media', 20), // Allow up to 20 files
   async (req, res) => {
     try {
       const vendorId = req.user.uid;
       const payload = req.body || {};
+
+      // Parse mediaMetadata if it's a string
+      if (typeof payload.mediaMetadata === 'string') {
+        try {
+          payload.mediaMetadata = JSON.parse(payload.mediaMetadata);
+        } catch {
+          payload.mediaMetadata = [];
+        }
+      }
 
       // Convert numeric fields
       if (payload.yearsOfExperience !== undefined) {
@@ -191,17 +219,39 @@ router.post(
         });
       }
 
-      // Upload images to Firebase Storage
-      const imageFiles = req.files || [];
-      const imageUrls = [];
+      // Upload media to Firebase Storage
+      const mediaFiles = req.files || [];
+      const mediaItems = [];
 
-      for (const file of imageFiles) {
-        const imageUrl = await uploadImageToFirebase(
+      // Check video count
+      const videoFiles = mediaFiles.filter(f => getFileType(f.mimetype) === 'video');
+      if (videoFiles.length > 1) {
+        return res.status(400).json({ status: 'error', message: 'Only one video is allowed' });
+      }
+
+      for (let i = 0; i < mediaFiles.length; i++) {
+        const file = mediaFiles[i];
+        const fileType = getFileType(file.mimetype);
+        const folder = fileType === 'video' ? 'musicEntertainment/videos' : 'musicEntertainment/images';
+
+        const mediaUrl = await uploadMediaToFirebase(
           file.buffer,
           file.originalname,
-          'musicEntertainment/images'
+          folder,
+          file.mimetype
         );
-        imageUrls.push(imageUrl);
+
+        const metadata = Array.isArray(payload.mediaMetadata) && payload.mediaMetadata[i]
+          ? payload.mediaMetadata[i]
+          : {};
+
+        mediaItems.push({
+          url: mediaUrl,
+          type: fileType,
+          description: metadata.description || '',
+          filename: file.originalname,
+          mimetype: file.mimetype,
+        });
       }
 
       const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -217,7 +267,7 @@ router.post(
         serviceDuration: payload.serviceDuration,
         price: payload.price,
         extraChargesPerHour: payload.extraChargesPerHour,
-        images: imageUrls,
+        media: mediaItems,
         description: payload.description || '',
         termsAccepted: payload.termsAccepted,
         createdAt: timestamp,
@@ -308,7 +358,7 @@ router.get('/groups/predefined', (req, res) => {
 router.put(
   '/:id',
   verifyToken,
-  upload.array('images', 20),
+  upload.array('media', 20),
   async (req, res) => {
     try {
       const vendorId = req.user.uid;
@@ -352,33 +402,63 @@ router.put(
         });
       }
 
-      // Handle images: client can send 'images' as JSON (urls) to keep/replace, 
-      // AND/OR upload new files.
-      let imageUrls = existingData.images || [];
-
-      if (payload.images !== undefined) {
-        if (typeof payload.images === 'string') {
-          try { payload.images = JSON.parse(payload.images); } catch { }
+      // Handle media
+      let mediaItems = [];
+      if (payload.media !== undefined) {
+        if (typeof payload.media === 'string') {
+          try { payload.media = JSON.parse(payload.media); } catch { }
         }
-        if (Array.isArray(payload.images)) {
-          imageUrls = payload.images;
+        if (Array.isArray(payload.media)) {
+          mediaItems = payload.media;
+        }
+      } else {
+        mediaItems = existingData.media || [];
+      }
+
+      const existingVideos = mediaItems.filter(m => m.type === 'video').length;
+      const mediaFiles = req.files || [];
+      const newVideoFiles = mediaFiles.filter(f => getFileType(f.mimetype) === 'video');
+
+      if (existingVideos + newVideoFiles.length > 1) {
+        return res.status(400).json({ status: 'error', message: 'Only one video is allowed in total' });
+      }
+
+      if (typeof payload.mediaMetadata === 'string') {
+        try {
+          payload.mediaMetadata = JSON.parse(payload.mediaMetadata);
+        } catch {
+          payload.mediaMetadata = [];
         }
       }
 
-      // Upload new files and append
-      const imageFiles = req.files || [];
-      for (const file of imageFiles) {
-        const imageUrl = await uploadImageToFirebase(
+      for (let i = 0; i < mediaFiles.length; i++) {
+        const file = mediaFiles[i];
+        const fileType = getFileType(file.mimetype);
+        const folder = fileType === 'video' ? 'musicEntertainment/videos' : 'musicEntertainment/images';
+
+        const mediaUrl = await uploadMediaToFirebase(
           file.buffer,
           file.originalname,
-          'musicEntertainment/images'
+          folder,
+          file.mimetype
         );
-        imageUrls.push(imageUrl);
+
+        const metadata = Array.isArray(payload.mediaMetadata) && payload.mediaMetadata[i]
+          ? payload.mediaMetadata[i]
+          : {};
+
+        mediaItems.push({
+          url: mediaUrl,
+          type: fileType,
+          description: metadata.description || '',
+          filename: file.originalname,
+          mimetype: file.mimetype,
+        });
       }
 
       const updateData = {
         ...payload,
-        images: imageUrls,
+        media: mediaItems,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       };
 

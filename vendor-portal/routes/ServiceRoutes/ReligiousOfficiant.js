@@ -9,10 +9,10 @@ const admin = getAdmin();
 const bucket = admin.storage().bucket();
 const religiousOfficiantCollection = db.collection('religiousOfficiant');
 
-// 🔹 Multer for image uploads (store temporarily in memory)
+// 🔹 Multer for media uploads
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit for images
+  limits: { fileSize: 50 * 1024 * 1024 } // 50MB limit for consistency
 });
 
 // 🔹 Format Firestore timestamp
@@ -142,32 +142,37 @@ const validateReligiousOfficiantPayload = (payload, { isUpdate = false } = {}) =
   if (payload.ceremonyFee !== undefined && isNaN(Number(payload.ceremonyFee))) {
     errors.push('ceremonyFee must be a number');
   }
-  if (payload.ceremonyFee !== undefined && Number(payload.ceremonyFee) < 0) {
-    errors.push('ceremonyFee must be a positive number');
-  }
-
-  // Validate travelingFee is a number and doesn't exceed ₹500
-  if (payload.travelingFee !== undefined && isNaN(Number(payload.travelingFee))) {
-    errors.push('travelingFee must be a number');
-  }
-  if (payload.travelingFee !== undefined && Number(payload.travelingFee) < 0) {
-    errors.push('travelingFee must be a positive number');
-  }
-  if (payload.travelingFee !== undefined && Number(payload.travelingFee) > 500) {
-    errors.push('travelingFee must not exceed ₹500');
+  // Validate media array (optional)
+  if (payload.media !== undefined) {
+    if (!Array.isArray(payload.media)) {
+      errors.push('media must be an array');
+    } else {
+      payload.media.forEach((m, index) => {
+        if (!m.tagService || typeof m.tagService !== 'string') {
+          errors.push(`media[${index}].tagService is required`);
+        }
+      });
+    }
   }
 
   return errors;
 };
 
-// 🔹 Helper: Upload image to Firebase Storage
-async function uploadImageToFirebase(fileBuffer, filename, folder) {
+// 🔹 Helper: Upload media to Firebase Storage
+async function uploadMediaToFirebase(fileBuffer, filename, folder, contentType) {
   const file = bucket.file(`${folder}/${Date.now()}_${filename}`);
   await file.save(fileBuffer, {
-    metadata: { contentType: 'image/jpeg' },
+    metadata: { contentType: contentType || 'image/jpeg' },
   });
   await file.makePublic();
   return file.publicUrl();
+}
+
+// 🔹 Helper: Determine file type from mimetype
+function getFileType(mimetype) {
+  if (mimetype.startsWith('video/')) return 'video';
+  if (mimetype.startsWith('image/')) return 'image';
+  return 'image';
 }
 
 // 🔹 POST /api/religious-officiant (Create Religious Officiant Service)
@@ -176,8 +181,8 @@ router.post(
   verifyToken,
   upload.fields([
     { name: 'selfie', maxCount: 1 },
-    { name: 'idProof', maxCount: 5 }, // Multiple ID proofs allowed
-    { name: 'religiousCertification', maxCount: 5 }, // Multiple certifications allowed
+    { name: 'idProof', maxCount: 5 },
+    { name: 'religiousCertification', maxCount: 5 },
   ]),
   async (req, res) => {
     try {
@@ -202,15 +207,9 @@ router.post(
       }
 
       // Convert numeric fields
-      if (payload.experience !== undefined) {
-        payload.experience = Number(payload.experience);
-      }
-      if (payload.ceremonyFee !== undefined) {
-        payload.ceremonyFee = Number(payload.ceremonyFee);
-      }
-      if (payload.travelingFee !== undefined) {
-        payload.travelingFee = Number(payload.travelingFee);
-      }
+      if (payload.experience !== undefined) payload.experience = Number(payload.experience);
+      if (payload.ceremonyFee !== undefined) payload.ceremonyFee = Number(payload.ceremonyFee);
+      if (payload.travelingFee !== undefined) payload.travelingFee = Number(payload.travelingFee);
 
       // Convert termsAccepted to boolean
       payload.termsAccepted = payload.termsAccepted === 'true' || payload.termsAccepted === true;
@@ -224,38 +223,36 @@ router.post(
         });
       }
 
-      // Upload verification files
-      const selfieFile = req.files.selfie ? req.files.selfie[0] : null;
-      const idProofFiles = req.files.idProof || [];
-      const certificationFiles = req.files.religiousCertification || [];
+      // Process uploaded files into unified media array
+      const mediaItems = [];
+      const fileFields = [
+        { name: 'selfie', tag: 'Selfie' },
+        { name: 'idProof', tag: 'ID Proof' },
+        { name: 'religiousCertification', tag: 'Religious Certification' }
+      ];
 
-      let selfieUrl = null;
-      if (selfieFile) {
-        selfieUrl = await uploadImageToFirebase(
-          selfieFile.buffer,
-          selfieFile.originalname,
-          'religiousOfficiant/verification/selfie'
-        );
-      }
+      for (const field of fileFields) {
+        const files = req.files[field.name] || [];
+        for (const file of files) {
+          const fileType = getFileType(file.mimetype);
+          const folder = `religiousOfficiant/verification/${fileType}s`;
 
-      const idProofUrls = [];
-      for (const file of idProofFiles) {
-        const url = await uploadImageToFirebase(
-          file.buffer,
-          file.originalname,
-          'religiousOfficiant/verification/idProof'
-        );
-        idProofUrls.push(url);
-      }
+          const mediaUrl = await uploadMediaToFirebase(
+            file.buffer,
+            file.originalname,
+            folder,
+            file.mimetype
+          );
 
-      const certificationUrls = [];
-      for (const file of certificationFiles) {
-        const url = await uploadImageToFirebase(
-          file.buffer,
-          file.originalname,
-          'religiousOfficiant/verification/certification'
-        );
-        certificationUrls.push(url);
+          mediaItems.push({
+            url: mediaUrl,
+            type: fileType,
+            tagService: field.tag,
+            description: '',
+            filename: file.originalname,
+            mimetype: file.mimetype,
+          });
+        }
       }
 
       const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -268,11 +265,7 @@ router.post(
         experience: payload.experience,
         ceremonyFee: payload.ceremonyFee,
         travelingFee: payload.travelingFee,
-        verification: {
-          selfie: selfieUrl,
-          idProof: idProofUrls,
-          religiousCertification: certificationUrls,
-        },
+        media: mediaItems,
         termsAccepted: payload.termsAccepted,
         createdAt: timestamp,
         updatedAt: timestamp,
@@ -429,56 +422,52 @@ router.put(
         });
       }
 
-      // Handle Verification Files
-      const verification = { ...(existingData.verification || {}) };
-
-      // Update basic fields in verification object if need be, but here we update files
-      // If we want to support deleting files, we'd need a way to specify which to remove.
-      // For now, we only support appending/replacing.
-
-      // Selfie (Replace)
-      const selfieFile = req.files.selfie ? req.files.selfie[0] : null;
-      if (selfieFile) {
-        verification.selfie = await uploadImageToFirebase(
-          selfieFile.buffer,
-          selfieFile.originalname,
-          'religiousOfficiant/verification/selfie'
-        );
+      // Handle media updates
+      let mediaItems = [];
+      if (payload.media !== undefined) {
+        if (typeof payload.media === 'string') {
+          try { payload.media = JSON.parse(payload.media); } catch { }
+        }
+        if (Array.isArray(payload.media)) {
+          mediaItems = payload.media;
+        }
+      } else {
+        mediaItems = existingData.media || [];
       }
 
-      // ID Proof (Append)
-      const idProofFiles = req.files.idProof || [];
-      if (idProofFiles.length > 0) {
-        const newIdProofUrls = [];
-        for (const file of idProofFiles) {
-          const url = await uploadImageToFirebase(
-            file.buffer,
-            file.originalname,
-            'religiousOfficiant/verification/idProof'
-          );
-          newIdProofUrls.push(url);
-        }
-        verification.idProof = [...(verification.idProof || []), ...newIdProofUrls];
-      }
+      const fileFields = [
+        { name: 'selfie', tag: 'Selfie' },
+        { name: 'idProof', tag: 'ID Proof' },
+        { name: 'religiousCertification', tag: 'Religious Certification' }
+      ];
 
-      // Certification (Append)
-      const certificationFiles = req.files.religiousCertification || [];
-      if (certificationFiles.length > 0) {
-        const newCertUrls = [];
-        for (const file of certificationFiles) {
-          const url = await uploadImageToFirebase(
+      for (const field of fileFields) {
+        const files = req.files[field.name] || [];
+        for (const file of files) {
+          const fileType = getFileType(file.mimetype);
+          const folder = `religiousOfficiant/verification/${fileType}s`;
+
+          const mediaUrl = await uploadMediaToFirebase(
             file.buffer,
             file.originalname,
-            'religiousOfficiant/verification/certification'
+            folder,
+            file.mimetype
           );
-          newCertUrls.push(url);
+
+          mediaItems.push({
+            url: mediaUrl,
+            type: fileType,
+            tagService: field.tag,
+            description: '',
+            filename: file.originalname,
+            mimetype: file.mimetype,
+          });
         }
-        verification.religiousCertification = [...(verification.religiousCertification || []), ...newCertUrls];
       }
 
       const updateData = {
         ...payload,
-        verification,
+        media: mediaItems,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       };
 

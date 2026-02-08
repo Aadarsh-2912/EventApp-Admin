@@ -9,10 +9,10 @@ const admin = getAdmin();
 const bucket = admin.storage().bucket();
 const deliveryPartnerCollection = db.collection('deliveryPartner');
 
-// 🔹 Multer for image uploads (store temporarily in memory)
+// 🔹 Multer for media uploads (store temporarily in memory)
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit for images
+  limits: { fileSize: 50 * 1024 * 1024 } // 50MB limit for consistency
 });
 
 // 🔹 Format Firestore timestamp
@@ -68,17 +68,37 @@ const validateDeliveryPartnerPayload = (payload) => {
     errors.push('vehicleNumber must be a string');
   }
 
+  // Validate media array (optional)
+  if (payload.media !== undefined) {
+    if (!Array.isArray(payload.media)) {
+      errors.push('media must be an array');
+    } else {
+      payload.media.forEach((m, index) => {
+        if (!m.tagService || typeof m.tagService !== 'string') {
+          errors.push(`media[${index}].tagService is required (e.g., 'Selfie', 'ID Proof', 'Driving License', 'RC')`);
+        }
+      });
+    }
+  }
+
   return errors;
 };
 
-// 🔹 Helper: Upload image to Firebase Storage
-async function uploadImageToFirebase(fileBuffer, filename, folder) {
+// 🔹 Helper: Upload media to Firebase Storage
+async function uploadMediaToFirebase(fileBuffer, filename, folder, contentType) {
   const file = bucket.file(`${folder}/${Date.now()}_${filename}`);
   await file.save(fileBuffer, {
-    metadata: { contentType: 'image/jpeg' },
+    metadata: { contentType: contentType || 'image/jpeg' },
   });
   await file.makePublic();
   return file.publicUrl();
+}
+
+// 🔹 Helper: Determine file type from mimetype
+function getFileType(mimetype) {
+  if (mimetype.startsWith('video/')) return 'video';
+  if (mimetype.startsWith('image/')) return 'image';
+  return 'image';
 }
 
 // 🔹 POST /api/delivery-partner (Create Delivery Partner)
@@ -87,7 +107,7 @@ router.post(
   verifyToken,
   upload.fields([
     { name: 'selfie', maxCount: 1 },
-    { name: 'idProof', maxCount: 5 }, // Multiple ID proofs allowed
+    { name: 'idProof', maxCount: 5 },
     { name: 'drivingLicense', maxCount: 1 },
     { name: 'registrationCertificate', maxCount: 1 },
   ]),
@@ -108,47 +128,37 @@ router.post(
         });
       }
 
-      // Upload verification files
-      const selfieFile = req.files.selfie ? req.files.selfie[0] : null;
-      const idProofFiles = req.files.idProof || [];
-      const drivingLicenseFile = req.files.drivingLicense ? req.files.drivingLicense[0] : null;
-      const registrationCertificateFile = req.files.registrationCertificate ? req.files.registrationCertificate[0] : null;
+      // Upload media to Firebase Storage
+      const mediaItems = [];
+      const fileFields = [
+        { name: 'selfie', tag: 'Selfie' },
+        { name: 'idProof', tag: 'ID Proof' },
+        { name: 'drivingLicense', tag: 'Driving License' },
+        { name: 'registrationCertificate', tag: 'Registration Certificate (RC)' }
+      ];
 
-      let selfieUrl = null;
-      if (selfieFile) {
-        selfieUrl = await uploadImageToFirebase(
-          selfieFile.buffer,
-          selfieFile.originalname,
-          'deliveryPartner/verification/selfie'
-        );
-      }
+      for (const field of fileFields) {
+        const files = req.files[field.name] || [];
+        for (const file of files) {
+          const fileType = getFileType(file.mimetype);
+          const folder = `deliveryPartner/verification/${fileType}s`;
 
-      const idProofUrls = [];
-      for (const file of idProofFiles) {
-        const url = await uploadImageToFirebase(
-          file.buffer,
-          file.originalname,
-          'deliveryPartner/verification/idProof'
-        );
-        idProofUrls.push(url);
-      }
+          const mediaUrl = await uploadMediaToFirebase(
+            file.buffer,
+            file.originalname,
+            folder,
+            file.mimetype
+          );
 
-      let drivingLicenseUrl = null;
-      if (drivingLicenseFile) {
-        drivingLicenseUrl = await uploadImageToFirebase(
-          drivingLicenseFile.buffer,
-          drivingLicenseFile.originalname,
-          'deliveryPartner/verification/drivingLicense'
-        );
-      }
-
-      let registrationCertificateUrl = null;
-      if (registrationCertificateFile) {
-        registrationCertificateUrl = await uploadImageToFirebase(
-          registrationCertificateFile.buffer,
-          registrationCertificateFile.originalname,
-          'deliveryPartner/verification/registrationCertificate'
-        );
+          mediaItems.push({
+            url: mediaUrl,
+            type: fileType,
+            tagService: field.tag,
+            description: '', // UI has no description field for these
+            filename: file.originalname,
+            mimetype: file.mimetype,
+          });
+        }
       }
 
       const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -158,12 +168,7 @@ router.post(
         phoneNumber: payload.phoneNumber,
         vehicleName: payload.vehicleName,
         vehicleNumber: payload.vehicleNumber,
-        verification: {
-          selfie: selfieUrl,
-          idProof: idProofUrls,
-          drivingLicense: drivingLicenseUrl,
-          registrationCertificate: registrationCertificateUrl,
-        },
+        media: mediaItems,
         termsAccepted: payload.termsAccepted,
         createdAt: timestamp,
         updatedAt: timestamp,
@@ -257,7 +262,8 @@ router.put(
       const deliveryPartnerId = req.params.id;
       const payload = req.body || {};
 
-      const doc = await deliveryPartnerCollection.doc(deliveryPartnerId).get();
+      const docRef = deliveryPartnerCollection.doc(deliveryPartnerId);
+      const doc = await docRef.get();
 
       if (!doc.exists) {
         return res.status(404).json({
@@ -266,67 +272,78 @@ router.put(
         });
       }
 
-      const data = doc.data();
-      if (data.vendorId !== vendorId) {
+      const existingData = doc.data();
+      if (existingData.vendorId !== vendorId) {
         return res.status(403).json({
           status: 'error',
-          message: 'Access denied. This delivery partner belongs to another vendor.',
+          message: 'Access denied',
         });
       }
 
-      // Update basic fields
-      const updateData = {};
-      if (payload.fullName !== undefined) updateData.fullName = payload.fullName;
-      if (payload.phoneNumber !== undefined) updateData.phoneNumber = payload.phoneNumber;
-      if (payload.vehicleName !== undefined) updateData.vehicleName = payload.vehicleName;
-      if (payload.vehicleNumber !== undefined) updateData.vehicleNumber = payload.vehicleNumber;
+      // Convert termsAccepted to boolean
+      if (payload.termsAccepted !== undefined) payload.termsAccepted = payload.termsAccepted === 'true' || payload.termsAccepted === true;
 
-      // Handle verification file uploads
-      const verification = { ...data.verification };
-
-      if (req.files.selfie && req.files.selfie[0]) {
-        verification.selfie = await uploadImageToFirebase(
-          req.files.selfie[0].buffer,
-          req.files.selfie[0].originalname,
-          'deliveryPartner/verification/selfie'
-        );
+      const errors = validateDeliveryPartnerPayload(payload);
+      if (errors.length) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'Validation error',
+          errors,
+        });
       }
 
-      if (req.files.idProof && req.files.idProof.length > 0) {
-        const newIdProofUrls = [];
-        for (const file of req.files.idProof) {
-          const url = await uploadImageToFirebase(
+      // Handle media updates - existing or new specific field uploads
+      let mediaItems = [];
+      if (payload.media !== undefined) {
+        if (typeof payload.media === 'string') {
+          try { payload.media = JSON.parse(payload.media); } catch { }
+        }
+        if (Array.isArray(payload.media)) {
+          mediaItems = payload.media;
+        }
+      } else {
+        mediaItems = existingData.media || [];
+      }
+
+      const fileFields = [
+        { name: 'selfie', tag: 'Selfie' },
+        { name: 'idProof', tag: 'ID Proof' },
+        { name: 'drivingLicense', tag: 'Driving License' },
+        { name: 'registrationCertificate', tag: 'Registration Certificate (RC)' }
+      ];
+
+      for (const field of fileFields) {
+        const files = req.files[field.name] || [];
+        for (const file of files) {
+          const fileType = getFileType(file.mimetype);
+          const folder = `deliveryPartner/verification/${fileType}s`;
+
+          const mediaUrl = await uploadMediaToFirebase(
             file.buffer,
             file.originalname,
-            'deliveryPartner/verification/idProof'
+            folder,
+            file.mimetype
           );
-          newIdProofUrls.push(url);
+
+          mediaItems.push({
+            url: mediaUrl,
+            type: fileType,
+            tagService: field.tag,
+            description: '',
+            filename: file.originalname,
+            mimetype: file.mimetype,
+          });
         }
-        verification.idProof = [...(verification.idProof || []), ...newIdProofUrls];
       }
 
-      if (req.files.drivingLicense && req.files.drivingLicense[0]) {
-        verification.drivingLicense = await uploadImageToFirebase(
-          req.files.drivingLicense[0].buffer,
-          req.files.drivingLicense[0].originalname,
-          'deliveryPartner/verification/drivingLicense'
-        );
-      }
+      const updateData = {
+        ...payload,
+        media: mediaItems,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      };
 
-      if (req.files.registrationCertificate && req.files.registrationCertificate[0]) {
-        verification.registrationCertificate = await uploadImageToFirebase(
-          req.files.registrationCertificate[0].buffer,
-          req.files.registrationCertificate[0].originalname,
-          'deliveryPartner/verification/registrationCertificate'
-        );
-      }
-
-      updateData.verification = verification;
-      updateData.updatedAt = admin.firestore.FieldValue.serverTimestamp();
-
-      await deliveryPartnerCollection.doc(deliveryPartnerId).update(updateData);
-
-      const updated = await deliveryPartnerCollection.doc(deliveryPartnerId).get();
+      await docRef.update(updateData);
+      const updated = await docRef.get();
 
       res.json({
         status: 'success',

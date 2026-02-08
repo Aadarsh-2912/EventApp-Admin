@@ -9,10 +9,10 @@ const admin = getAdmin();
 const bucket = admin.storage().bucket();
 const makeupCollection = db.collection('makeup');
 
-// 🔹 Multer for image uploads (store temporarily in memory)
+// 🔹 Multer for media uploads (store temporarily in memory)
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit for images
+  limits: { fileSize: 50 * 1024 * 1024 } // 50MB limit
 });
 
 // 🔹 Format Firestore timestamp
@@ -138,29 +138,38 @@ const validateMakeupPayload = (payload, { isUpdate = false } = {}) => {
     errors.push('thingsToKnow must be a string');
   }
 
-  // Validate description (optional, but if provided should be a string)
-  if (payload.description !== undefined && typeof payload.description !== 'string') {
-    errors.push('description must be a string');
+  // Validate media array (optional)
+  if (payload.media !== undefined) {
+    if (!Array.isArray(payload.media)) {
+      errors.push('media must be an array');
+    }
   }
 
   return errors;
 };
 
-// 🔹 Helper: Upload image to Firebase Storage
-async function uploadImageToFirebase(fileBuffer, filename, folder) {
+// 🔹 Helper: Upload media to Firebase Storage
+async function uploadMediaToFirebase(fileBuffer, filename, folder, contentType) {
   const file = bucket.file(`${folder}/${Date.now()}_${filename}`);
   await file.save(fileBuffer, {
-    metadata: { contentType: 'image/jpeg' },
+    metadata: { contentType: contentType || 'image/jpeg' },
   });
   await file.makePublic();
   return file.publicUrl();
+}
+
+// 🔹 Helper: Determine file type from mimetype
+function getFileType(mimetype) {
+  if (mimetype.startsWith('video/')) return 'video';
+  if (mimetype.startsWith('image/')) return 'image';
+  return 'image';
 }
 
 // 🔹 POST /api/makeup (Create Makeup Service)
 router.post(
   '/',
   verifyToken,
-  upload.array('images', 20), // Allow up to 20 images
+  upload.any(),
   async (req, res) => {
     try {
       const vendorId = req.user.uid;
@@ -191,6 +200,15 @@ router.post(
         }
       }
 
+      // Parse mediaMetadata if it's a string
+      if (typeof payload.mediaMetadata === 'string') {
+        try {
+          payload.mediaMetadata = JSON.parse(payload.mediaMetadata);
+        } catch {
+          payload.mediaMetadata = [];
+        }
+      }
+
       // Convert customizationAvailable to boolean
       payload.customizationAvailable = payload.customizationAvailable === 'true' || payload.customizationAvailable === true;
 
@@ -214,17 +232,32 @@ router.post(
         });
       }
 
-      // Upload images to Firebase Storage
-      const imageFiles = req.files || [];
-      const imageUrls = [];
+      // Upload media to Firebase Storage
+      const mediaFiles = req.files || [];
+      const mediaItems = [];
 
-      for (const file of imageFiles) {
-        const imageUrl = await uploadImageToFirebase(
+      for (let i = 0; i < mediaFiles.length; i++) {
+        const file = mediaFiles[i];
+        const fileType = getFileType(file.mimetype);
+        const mediaUrl = await uploadMediaToFirebase(
           file.buffer,
           file.originalname,
-          'makeup/images'
+          'makeup/work',
+          file.mimetype
         );
-        imageUrls.push(imageUrl);
+
+        const metadata = Array.isArray(payload.mediaMetadata) && payload.mediaMetadata[i]
+          ? payload.mediaMetadata[i]
+          : {};
+
+        mediaItems.push({
+          url: mediaUrl,
+          type: fileType,
+          tagService: 'Work Sample',
+          description: metadata.description || payload.description || '',
+          filename: file.originalname,
+          mimetype: file.mimetype,
+        });
       }
 
       const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -241,7 +274,7 @@ router.post(
         customizationAvailable: payload.customizationAvailable,
         additionalServices: payload.additionalServices || [], // Array of {serviceName, price}
         thingsToKnow: payload.thingsToKnow || '',
-        images: imageUrls,
+        media: mediaItems,
         description: payload.description || '',
         termsAccepted: payload.termsAccepted,
         createdAt: timestamp,
@@ -335,7 +368,7 @@ router.get('/services/predefined', (req, res) => {
 router.put(
   '/:id',
   verifyToken,
-  upload.array('images', 20),
+  upload.any(),
   async (req, res) => {
     try {
       const vendorId = req.user.uid;
@@ -406,34 +439,57 @@ router.put(
         });
       }
 
-      // Handle images: client can send 'images' as JSON (urls) to keep/replace, 
-      // AND/OR upload new files.
-      let imageUrls = existingData.images || [];
-
-      // If client provided a list of images to keep (URL strings)
-      if (payload.images !== undefined) {
-        if (typeof payload.images === 'string') {
-          try { payload.images = JSON.parse(payload.images); } catch { }
-        }
-        if (Array.isArray(payload.images)) {
-          imageUrls = payload.images;
+      // Parse mediaMetadata
+      if (typeof payload.mediaMetadata === 'string') {
+        try {
+          payload.mediaMetadata = JSON.parse(payload.mediaMetadata);
+        } catch {
+          payload.mediaMetadata = [];
         }
       }
 
-      // Upload new files and append
-      const imageFiles = req.files || [];
-      for (const file of imageFiles) {
-        const imageUrl = await uploadImageToFirebase(
+      // Handle media
+      let mediaItems = [];
+      if (payload.media !== undefined) {
+        if (typeof payload.media === 'string') {
+          try { payload.media = JSON.parse(payload.media); } catch { }
+        }
+        if (Array.isArray(payload.media)) {
+          mediaItems = payload.media;
+        }
+      } else {
+        mediaItems = existingData.media || [];
+      }
+
+      // Upload new files
+      const mediaFiles = req.files || [];
+      for (let i = 0; i < mediaFiles.length; i++) {
+        const file = mediaFiles[i];
+        const fileType = getFileType(file.mimetype);
+        const mediaUrl = await uploadMediaToFirebase(
           file.buffer,
           file.originalname,
-          'makeup/images'
+          'makeup/work',
+          file.mimetype
         );
-        imageUrls.push(imageUrl);
+
+        const metadata = Array.isArray(payload.mediaMetadata) && payload.mediaMetadata[i]
+          ? payload.mediaMetadata[i]
+          : {};
+
+        mediaItems.push({
+          url: mediaUrl,
+          type: fileType,
+          tagService: 'Work Sample',
+          description: metadata.description || payload.description || '',
+          filename: file.originalname,
+          mimetype: file.mimetype,
+        });
       }
 
       const updateData = {
         ...payload,
-        images: imageUrls,
+        media: mediaItems,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       };
 

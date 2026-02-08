@@ -9,7 +9,7 @@ const admin = getAdmin();
 const bucket = admin.storage().bucket();
 const decorationCollection = db.collection('decoration');
 
-// 🔹 Multer for image uploads (store temporarily in memory)
+// 🔹 Multer for media uploads (store temporarily in memory)
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit for images
@@ -60,14 +60,15 @@ const validateDecorationPayload = (payload, { isUpdate = false } = {}) => {
     'phoneNumber',
     'serviceLocation',
     'services',
-    'packageName',
-    'priceRange',
-    'customizationAvailable',
   ];
 
   requiredFields.forEach((f) => {
     if (!isUpdate && payload[f] === undefined) errors.push(`${f} is required`);
   });
+
+  if (!isUpdate && !payload.packageDetails) {
+    errors.push('packageDetails is required');
+  }
 
   // Validate services array
   if (payload.services !== undefined) {
@@ -76,7 +77,6 @@ const validateDecorationPayload = (payload, { isUpdate = false } = {}) => {
     } else if (payload.services.length === 0) {
       errors.push('At least one service is required');
     } else {
-      // Validate each service is a valid predefined service or custom
       payload.services.forEach((service, index) => {
         if (typeof service !== 'string') {
           errors.push(`services[${index}] must be a string`);
@@ -85,26 +85,21 @@ const validateDecorationPayload = (payload, { isUpdate = false } = {}) => {
     }
   }
 
-  // Validate packageName is a string
-  if (payload.packageName !== undefined && typeof payload.packageName !== 'string') {
-    errors.push('packageName must be a string');
-  }
-
-  // Validate priceRange is a string
-  if (payload.priceRange !== undefined && typeof payload.priceRange !== 'string') {
-    errors.push('priceRange must be a string');
-  }
-
-  // Validate inclusions (optional, but if provided should be an array)
-  if (payload.inclusions !== undefined) {
-    if (!Array.isArray(payload.inclusions)) {
-      errors.push('inclusions must be an array');
+  // Validate packageDetails
+  if (payload.packageDetails !== undefined) {
+    const pkg = payload.packageDetails;
+    if (pkg.packageName !== undefined && typeof pkg.packageName !== 'string') {
+      errors.push('packageDetails.packageName must be a string');
     }
-  }
-
-  // Validate customizationAvailable boolean
-  if (payload.customizationAvailable !== undefined && typeof payload.customizationAvailable !== 'boolean') {
-    errors.push('customizationAvailable must be boolean');
+    if (pkg.priceRange !== undefined && typeof pkg.priceRange !== 'string') {
+      errors.push('packageDetails.priceRange must be a string');
+    }
+    if (pkg.inclusions !== undefined && !Array.isArray(pkg.inclusions)) {
+      errors.push('packageDetails.inclusions must be an array');
+    }
+    if (pkg.customizationAvailable !== undefined && typeof pkg.customizationAvailable !== 'boolean') {
+      errors.push('packageDetails.customizationAvailable must be boolean');
+    }
   }
 
   // Validate additionalServices array (optional)
@@ -112,7 +107,6 @@ const validateDecorationPayload = (payload, { isUpdate = false } = {}) => {
     if (!Array.isArray(payload.additionalServices)) {
       errors.push('additionalServices must be an array');
     } else {
-      // Validate each additional service
       payload.additionalServices.forEach((service, index) => {
         if (typeof service !== 'string') {
           errors.push(`additionalServices[${index}] must be a string`);
@@ -121,16 +115,12 @@ const validateDecorationPayload = (payload, { isUpdate = false } = {}) => {
     }
   }
 
-  // Validate description (optional, but if provided should be a string)
-  if (payload.description !== undefined && typeof payload.description !== 'string') {
-    errors.push('description must be a string');
-  }
 
   return errors;
 };
 
-// 🔹 Helper: Upload image to Firebase Storage
-async function uploadImageToFirebase(fileBuffer, filename, folder) {
+// 🔹 Helper: Upload media to Firebase Storage
+async function uploadMediaToFirebase(fileBuffer, filename, folder) {
   const file = bucket.file(`${folder}/${Date.now()}_${filename}`);
   await file.save(fileBuffer, {
     metadata: { contentType: 'image/jpeg' },
@@ -143,41 +133,38 @@ async function uploadImageToFirebase(fileBuffer, filename, folder) {
 router.post(
   '/',
   verifyToken,
-  upload.array('images', 20), // Allow up to 20 images
+  upload.array('media', 20), // Allow up to 20 images
   async (req, res) => {
     try {
       const vendorId = req.user.uid;
       const payload = req.body || {};
 
-      // Parse arrays if they're strings
+      // Parse arrays and objects if they're strings
       if (typeof payload.services === 'string') {
-        try {
-          payload.services = JSON.parse(payload.services);
-        } catch {
-          payload.services = [payload.services];
-        }
+        try { payload.services = JSON.parse(payload.services); } catch { payload.services = [payload.services]; }
       }
 
-      if (typeof payload.inclusions === 'string') {
-        try {
-          payload.inclusions = JSON.parse(payload.inclusions);
-        } catch {
-          payload.inclusions = payload.inclusions ? [payload.inclusions] : [];
-        }
+      if (typeof payload.packageDetails === 'string') {
+        try { payload.packageDetails = JSON.parse(payload.packageDetails); } catch { payload.packageDetails = {}; }
+      }
+
+      // Further parse inclusions if it's a string within packageDetails
+      if (payload.packageDetails && typeof payload.packageDetails.inclusions === 'string') {
+        try { payload.packageDetails.inclusions = JSON.parse(payload.packageDetails.inclusions); } catch { payload.packageDetails.inclusions = [payload.packageDetails.inclusions]; }
       }
 
       if (typeof payload.additionalServices === 'string') {
-        try {
-          payload.additionalServices = JSON.parse(payload.additionalServices);
-        } catch {
-          payload.additionalServices = payload.additionalServices ? [payload.additionalServices] : [];
-        }
+        try { payload.additionalServices = JSON.parse(payload.additionalServices); } catch { payload.additionalServices = payload.additionalServices ? [payload.additionalServices] : []; }
       }
 
-      // Convert customizationAvailable to boolean
-      payload.customizationAvailable = payload.customizationAvailable === 'true' || payload.customizationAvailable === true;
+      if (typeof payload.mediaMetadata === 'string') {
+        try { payload.mediaMetadata = JSON.parse(payload.mediaMetadata); } catch { payload.mediaMetadata = []; }
+      }
 
-      // Convert termsAccepted to boolean
+      // Convert booleans
+      if (payload.packageDetails && payload.packageDetails.customizationAvailable !== undefined) {
+        payload.packageDetails.customizationAvailable = payload.packageDetails.customizationAvailable === 'true' || payload.packageDetails.customizationAvailable === true;
+      }
       payload.termsAccepted = payload.termsAccepted === 'true' || payload.termsAccepted === true;
 
       const errors = validateDecorationPayload(payload);
@@ -190,16 +177,29 @@ router.post(
       }
 
       // Upload images to Firebase Storage
-      const imageFiles = req.files || [];
-      const imageUrls = [];
+      const mediaFiles = req.files || [];
+      const mediaItems = [];
 
-      for (const file of imageFiles) {
-        const imageUrl = await uploadImageToFirebase(
+      for (let i = 0; i < mediaFiles.length; i++) {
+        const file = mediaFiles[i];
+        const url = await uploadMediaToFirebase(
           file.buffer,
           file.originalname,
-          'decoration/images'
+          'decoration/work'
         );
-        imageUrls.push(imageUrl);
+
+        const metadata = Array.isArray(payload.mediaMetadata) && payload.mediaMetadata[i]
+          ? payload.mediaMetadata[i]
+          : {};
+
+        mediaItems.push({
+          url,
+          type: 'image',
+          tagService: metadata.tagService || (payload.services && payload.services[0]) || 'General',
+          description: metadata.description || '',
+          filename: file.originalname,
+          mimetype: file.mimetype
+        });
       }
 
       const timestamp = admin.firestore.FieldValue.serverTimestamp();
@@ -208,14 +208,15 @@ router.post(
         businessName: payload.businessName,
         phoneNumber: payload.phoneNumber,
         serviceLocation: payload.serviceLocation,
-        services: payload.services, // Array of service names
-        packageName: payload.packageName,
-        priceRange: payload.priceRange,
-        inclusions: payload.inclusions || [], // Array of inclusion items
-        customizationAvailable: payload.customizationAvailable,
-        additionalServices: payload.additionalServices || [], // Array of additional service names
-        images: imageUrls,
-        description: payload.description || '',
+        services: payload.services || [],
+        packageDetails: {
+          packageName: payload.packageDetails?.packageName || '',
+          priceRange: payload.packageDetails?.priceRange || '',
+          inclusions: payload.packageDetails?.inclusions || [],
+          customizationAvailable: payload.packageDetails?.customizationAvailable || false,
+        },
+        additionalServices: payload.additionalServices || [],
+        media: mediaItems,
         termsAccepted: payload.termsAccepted,
         createdAt: timestamp,
         updatedAt: timestamp,
@@ -308,7 +309,7 @@ router.get('/services/predefined', (req, res) => {
 router.put(
   '/:id',
   verifyToken,
-  upload.array('images', 20),
+  upload.array('media', 20),
   async (req, res) => {
     try {
       const vendorId = req.user.uid;
@@ -333,34 +334,32 @@ router.put(
         });
       }
 
-      // Parse arrays if they're strings
+      // Parse arrays and objects if they're strings
       if (typeof payload.services === 'string') {
-        try {
-          payload.services = JSON.parse(payload.services);
-        } catch {
-          payload.services = [payload.services];
-        }
+        try { payload.services = JSON.parse(payload.services); } catch { payload.services = [payload.services]; }
       }
 
-      if (typeof payload.inclusions === 'string') {
-        try {
-          payload.inclusions = JSON.parse(payload.inclusions);
-        } catch {
-          payload.inclusions = payload.inclusions ? [payload.inclusions] : [];
-        }
+      if (typeof payload.packageDetails === 'string') {
+        try { payload.packageDetails = JSON.parse(payload.packageDetails); } catch { payload.packageDetails = {}; }
+      }
+
+      if (payload.packageDetails && typeof payload.packageDetails.inclusions === 'string') {
+        try { payload.packageDetails.inclusions = JSON.parse(payload.packageDetails.inclusions); } catch { payload.packageDetails.inclusions = [payload.packageDetails.inclusions]; }
       }
 
       if (typeof payload.additionalServices === 'string') {
-        try {
-          payload.additionalServices = JSON.parse(payload.additionalServices);
-        } catch {
-          payload.additionalServices = payload.additionalServices ? [payload.additionalServices] : [];
-        }
+        try { payload.additionalServices = JSON.parse(payload.additionalServices); } catch { payload.additionalServices = payload.additionalServices ? [payload.additionalServices] : []; }
       }
 
       // Convert booleans
-      if (payload.customizationAvailable !== undefined) payload.customizationAvailable = payload.customizationAvailable === 'true' || payload.customizationAvailable === true;
+      if (payload.packageDetails && payload.packageDetails.customizationAvailable !== undefined) {
+        payload.packageDetails.customizationAvailable = payload.packageDetails.customizationAvailable === 'true' || payload.packageDetails.customizationAvailable === true;
+      }
       if (payload.termsAccepted !== undefined) payload.termsAccepted = payload.termsAccepted === 'true' || payload.termsAccepted === true;
+
+      if (typeof payload.mediaMetadata === 'string') {
+        try { payload.mediaMetadata = JSON.parse(payload.mediaMetadata); } catch { payload.mediaMetadata = []; }
+      }
 
       const errors = validateDecorationPayload(payload, { isUpdate: true });
       if (errors.length) {
@@ -371,34 +370,46 @@ router.put(
         });
       }
 
-      // Handle images: client can send 'images' as JSON (urls) to keep/replace, 
-      // AND/OR upload new files.
-      let imageUrls = existingData.images || [];
-
-      // If client provided a list of images to keep (URL strings)
-      if (payload.images !== undefined) {
-        if (typeof payload.images === 'string') {
-          try { payload.images = JSON.parse(payload.images); } catch { }
+      // Handle media: keep existing if provided in payload.media, and append new files
+      let mediaItems = [];
+      if (payload.media !== undefined) {
+        if (typeof payload.media === 'string') {
+          try { payload.media = JSON.parse(payload.media); } catch { }
         }
-        if (Array.isArray(payload.images)) {
-          imageUrls = payload.images;
+        if (Array.isArray(payload.media)) {
+          mediaItems = payload.media;
         }
+      } else {
+        mediaItems = existingData.media || [];
       }
 
       // Upload new files and append
-      const imageFiles = req.files || [];
-      for (const file of imageFiles) {
-        const imageUrl = await uploadImageToFirebase(
+      const mediaFiles = req.files || [];
+      for (let i = 0; i < mediaFiles.length; i++) {
+        const file = mediaFiles[i];
+        const url = await uploadMediaToFirebase(
           file.buffer,
           file.originalname,
-          'decoration/images'
+          'decoration/work'
         );
-        imageUrls.push(imageUrl);
+
+        const metadata = Array.isArray(payload.mediaMetadata) && payload.mediaMetadata[i]
+          ? payload.mediaMetadata[i]
+          : {};
+
+        mediaItems.push({
+          url,
+          type: 'image',
+          tagService: metadata.tagService || (payload.services && payload.services[0]) || 'General',
+          description: metadata.description || '',
+          filename: file.originalname,
+          mimetype: file.mimetype
+        });
       }
 
       const updateData = {
         ...payload,
-        images: imageUrls,
+        media: mediaItems,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       };
 

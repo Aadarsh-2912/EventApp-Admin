@@ -240,6 +240,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "venues"
                                     ]
                                 }
@@ -282,6 +283,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "venues",
                                         ":id"
                                     ],
@@ -316,6 +318,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "catering"
                                     ]
                                 }
@@ -353,6 +356,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "catering",
                                         ":id"
                                     ],
@@ -387,6 +391,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "photography"
                                     ]
                                 }
@@ -424,6 +429,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "photography",
                                         ":id"
                                     ],
@@ -458,6 +464,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "invitation-cards"
                                     ]
                                 }
@@ -495,6 +502,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "invitation-cards",
                                         ":id"
                                     ],
@@ -529,6 +537,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "decoration"
                                     ]
                                 }
@@ -566,6 +575,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "decoration",
                                         ":id"
                                     ],
@@ -600,6 +610,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "florist"
                                     ]
                                 }
@@ -637,6 +648,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "florist",
                                         ":id"
                                     ],
@@ -671,6 +683,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "makeup"
                                     ]
                                 }
@@ -708,6 +721,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "makeup",
                                         ":id"
                                     ],
@@ -742,6 +756,95 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
+                                        "bawarchi"
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "name": "Create Bawarchi",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{idToken}}"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "fullName",
+                                            "value": "Chef Satish",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+919876543210",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "packageName",
+                                            "value": "Premium Wedding Feast",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "packageType",
+                                            "value": "Non-Veg",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "minGuests",
+                                            "value": "100",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "minPrice",
+                                            "value": "45000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "maxGuests",
+                                            "value": "500",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "maxPrice",
+                                            "value": "200000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "dishes",
+                                            "value": "[{\"dishName\":\"Butter Chicken\",\"dishType\":\"Non-Veg\",\"cuisineType\":\"North Indian\",\"dishCategory\":\"Main Course\"},{\"dishName\":\"Paneer Tikka\",\"dishType\":\"Veg\",\"cuisineType\":\"North Indian\",\"dishCategory\":\"Starter\"}]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "media",
+                                            "type": "file",
+                                            "src": []
+                                        },
+                                        {
+                                            "key": "mediaMetadata",
+                                            "value": "[{\"tagService\":\"Signature Dish\",\"description\":\"Our famous Butter Chicken preparation\"}]",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portal/bawarchi",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portal",
                                         "bawarchi"
                                     ]
                                 }
@@ -761,14 +864,24 @@
                                     "mode": "formdata",
                                     "formdata": [
                                         {
-                                            "key": "fullName",
-                                            "value": "Master Chef Razak",
+                                            "key": "packageName",
+                                            "value": "Updated Royal Wedding Feast",
                                             "type": "text"
                                         },
                                         {
-                                            "key": "pricePerPlate",
-                                            "value": "450",
+                                            "key": "minPrice",
+                                            "value": "50000",
                                             "type": "text"
+                                        },
+                                        {
+                                            "key": "mediaMetadata",
+                                            "value": "[{\"tagService\":\"Updated Presentation\",\"description\":\"Newly styled dish presentation\"}]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "media",
+                                            "type": "file",
+                                            "src": []
                                         }
                                     ]
                                 },
@@ -779,6 +892,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "bawarchi",
                                         ":id"
                                     ],
@@ -797,6 +911,89 @@
                     "name": "Religious Officiant",
                     "item": [
                         {
+                            "name": "Create Officiant",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{idToken}}"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "fullName",
+                                            "value": "Pandit Sharma",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "religion",
+                                            "value": "Hinduism",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "ceremoniesPerformed",
+                                            "value": "[\"Marriage\", \"Naming Ceremony\"]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "languagesSpoken",
+                                            "value": "[\"Hindi\", \"English\"]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "experience",
+                                            "value": "10",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "ceremonyFee",
+                                            "value": "5000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "travelingFee",
+                                            "value": "300",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "selfie",
+                                            "type": "file",
+                                            "src": []
+                                        },
+                                        {
+                                            "key": "idProof",
+                                            "type": "file",
+                                            "src": []
+                                        },
+                                        {
+                                            "key": "religiousCertification",
+                                            "type": "file",
+                                            "src": []
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portal/religious-officiant",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portal",
+                                        "religious-officiant"
+                                    ]
+                                }
+                            }
+                        },
+                        {
                             "name": "Get All Officiants",
                             "request": {
                                 "method": "GET",
@@ -813,6 +1010,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "religious-officiant"
                                     ]
                                 }
@@ -832,32 +1030,32 @@
                                     "mode": "formdata",
                                     "formdata": [
                                         {
-                                            "key": "fullName",
-                                            "value": "Rafi Mouinuddin Rabbi Updated",
-                                            "type": "text"
-                                        },
-                                        {
                                             "key": "ceremonyFee",
                                             "value": "7000",
                                             "type": "text"
+                                        },
+                                        {
+                                            "key": "travelingFee",
+                                            "value": "450",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "religiousCertification",
+                                            "type": "file",
+                                            "src": []
                                         }
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/portal/religious-officiant/:id",
+                                    "raw": "{{baseUrl}}/api/portal/religious-officiant/{{officiantId}}",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "religious-officiant",
-                                        ":id"
-                                    ],
-                                    "variable": [
-                                        {
-                                            "key": "id",
-                                            "value": "OFFICIANT_ID"
-                                        }
+                                        "{{officiantId}}"
                                     ]
                                 }
                             }
@@ -867,6 +1065,64 @@
                 {
                     "name": "Car Rental",
                     "item": [
+                        {
+                            "name": "Create Car Rental",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{idToken}}"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "businessName",
+                                            "value": "Premier Luxury Rentals",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+919876543000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "serviceLocation",
+                                            "value": "Hyderabad, TS",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "cars",
+                                            "value": "[{\"brandName\":\"Lamborghini\",\"modelName\":\"Revuelto\",\"carCategory\":\"Sports Car\",\"yearOfManufacture\":2022,\"chargesPerHour\":10000,\"extraChargesPerHour\":1000}]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "cars[0].media",
+                                            "type": "file",
+                                            "src": []
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portal/car-rental",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portal",
+                                        "car-rental"
+                                    ]
+                                }
+                            }
+                        },
                         {
                             "name": "Get All Car Rentals",
                             "request": {
@@ -884,6 +1140,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "car-rental"
                                     ]
                                 }
@@ -904,26 +1161,232 @@
                                     "formdata": [
                                         {
                                             "key": "businessName",
-                                            "value": "Elite Luxury Rentals",
+                                            "value": "Elite Luxury Rentals Updated",
                                             "type": "text"
                                         }
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/portal/car-rental/:id",
+                                    "raw": "{{baseUrl}}/api/portal/car-rental/{{carRentalId}}",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "car-rental",
-                                        ":id"
-                                    ],
-                                    "variable": [
+                                        "{{carRentalId}}"
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "name": "Update Specific Car",
+                            "request": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{idToken}}"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
                                         {
-                                            "key": "id",
-                                            "value": "CAR_ID"
+                                            "key": "chargesPerHour",
+                                            "value": "11000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "media",
+                                            "type": "file",
+                                            "src": []
                                         }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portal/car-rental/{{carRentalId}}/cars/0",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portal",
+                                        "car-rental",
+                                        "{{carRentalId}}",
+                                        "cars",
+                                        "0"
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Makeup",
+                    "item": [
+                        {
+                            "name": "Create Makeup",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{idToken}}"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "businessName",
+                                            "value": "Elite Glamour Studio",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+919876543111",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "serviceLocation",
+                                            "value": "Banjara Hills, Hyderabad",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "services",
+                                            "value": "[\"Bridal Makeup\", \"Party Makeup\", \"Engagement/Reception Makeup\"]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "packageName",
+                                            "value": "Royal Bridal Suite",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "priceRange",
+                                            "value": "₹25,000 - ₹45,000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "duration",
+                                            "value": "4-6 Hours",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "description",
+                                            "value": "Elite bridal makeup services.",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "include",
+                                            "value": "[\"Hair Styling\", \"Saree Draping\", \"HD Makeup\"]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "customizationAvailable",
+                                            "value": "true",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "additionalServices",
+                                            "value": "[{\"serviceName\": \"Hair Styling\", \"price\": 10000}, {\"serviceName\": \"Mehendi\", \"price\": 7000}]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "thingsToKnow",
+                                            "value": "Please book at least 2 weeks in advance. Patch test recommended.",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "media",
+                                            "type": "file",
+                                            "src": []
+                                        },
+                                        {
+                                            "key": "mediaMetadata",
+                                            "value": "[{\"description\":\"Sample work\"}]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portal/makeup",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portal",
+                                        "makeup"
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "name": "Get All Makeup",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{idToken}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portal/makeup",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portal",
+                                        "makeup"
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "name": "Update Makeup",
+                            "request": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{idToken}}"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "priceRange",
+                                            "value": "₹30,000 - ₹50,000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "media",
+                                            "type": "file",
+                                            "src": []
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portal/makeup/{{makeupId}}",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portal",
+                                        "makeup",
+                                        "{{makeupId}}"
                                     ]
                                 }
                             }
@@ -950,6 +1413,100 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
+                                        "music-entertainment"
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "name": "Create Music Service",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{idToken}}"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "businessName",
+                                            "value": "DJ Beats & Lights",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+919876543211",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "serviceLocation",
+                                            "value": "Hyderabad",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "group",
+                                            "value": "DJ",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "yearsOfExperience",
+                                            "value": "8",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "crewMembers",
+                                            "value": "4",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "availableEquipment",
+                                            "value": "Pioneer DJM-900NXS2, JBL SRX800 Series, Moving Head Lights",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "serviceDuration",
+                                            "value": "6",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "price",
+                                            "value": "25000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "extraChargesPerHour",
+                                            "value": "3000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "media",
+                                            "type": "file",
+                                            "src": []
+                                        },
+                                        {
+                                            "key": "mediaMetadata",
+                                            "value": "[{\"description\":\"Top-of-the-line equipment\"}]",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portal/music-entertainment",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portal",
                                         "music-entertainment"
                                     ]
                                 }
@@ -970,13 +1527,18 @@
                                     "formdata": [
                                         {
                                             "key": "price",
-                                            "value": "15000",
+                                            "value": "28000",
                                             "type": "text"
                                         },
                                         {
-                                            "key": "description",
-                                            "value": "Top tier sound system and live mixing.",
+                                            "key": "mediaMetadata",
+                                            "value": "[{\"description\":\"Enhanced surround sound setup\"}]",
                                             "type": "text"
+                                        },
+                                        {
+                                            "key": "media",
+                                            "type": "file",
+                                            "src": []
                                         }
                                     ]
                                 },
@@ -987,6 +1549,7 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "music-entertainment",
                                         ":id"
                                     ],
@@ -995,6 +1558,156 @@
                                             "key": "id",
                                             "value": "MUSIC_ID"
                                         }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Photography",
+                    "item": [
+                        {
+                            "name": "Create Photography",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{idToken}}"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "businessName",
+                                            "value": "Elite Wedding Films",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+919876543333",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "serviceLocation",
+                                            "value": "Hyderabad, Telangana",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "services",
+                                            "value": "[\"Wedding Photography\", \"Candid Photography\", \"Wedding Videography\"]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "serviceTypeAndAmount",
+                                            "value": "[{\"serviceName\": \"Wedding Photography\", \"price\": 10000}, {\"serviceName\": \"Candid Photography\", \"price\": 12000}, {\"serviceName\": \"Wedding videography\", \"price\": 10000}]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "photographyDetails",
+                                            "value": "{\"packageName\": \"Classic Wedding Collection\", \"price\": 50000, \"inclusions\": [\"Unlimited Photos\", \"High-res Digital Files\"], \"numberOfFreeEditedPhotos\": 50, \"teamMembers\": 2, \"deliveryOfPhotosInDays\": 15, \"photoDeliveryMethod\": [\"Online link (Google drive)\", \"USB Drive\"], \"extraCameraOnRequest\": true}",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "videographyDetails",
+                                            "value": "{\"inclusions\": [\"Highlight Film\", \"Full Ceremony Video\"], \"numberOfFreeEditedVideos\": 2, \"deliveryOfVideosInDays\": 30, \"teamMembers\": 2, \"videoDeliveryMethod\": [\"Online link (Google drive)\"], \"videoResolution\": \"4k UHD (2160p)\", \"extraCameraOnRequest\": false}",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "droneVideographyDetails",
+                                            "value": "{\"numberOfDrones\": 1, \"dronesVideoResolution\": \"4k UHD (2160p)\"}",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "mediaMetadata",
+                                            "value": "[{\"tagService\": \"Work Sample\", \"description\": \"Beautiful cinematic wedding shot\"}]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "media",
+                                            "type": "file",
+                                            "src": []
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portal/photography",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portal",
+                                        "photography"
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "name": "Get All Photography",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{idToken}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portal/photography",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portal",
+                                        "photography"
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "name": "Update Photography",
+                            "request": {
+                                "method": "PUT",
+                                "header": [
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{idToken}}"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "serviceTypeAndAmount",
+                                            "value": "[{\"serviceName\": \"Wedding Photography\", \"price\": 12000}]",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "media",
+                                            "type": "file",
+                                            "src": []
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portal/photography/{{photographyId}}",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portal",
+                                        "photography",
+                                        "{{photographyId}}"
                                     ]
                                 }
                             }
@@ -1021,6 +1734,80 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
+                                        "delivery-partner"
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "name": "Create Delivery Partner",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{idToken}}"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "fullName",
+                                            "value": "Rahul Delivery",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+919876543222",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "vehicleName",
+                                            "value": "Honda Activa 6G",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "vehicleNumber",
+                                            "value": "TS 09 EB 1234",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "termsAccepted",
+                                            "value": "true",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "selfie",
+                                            "type": "file",
+                                            "src": []
+                                        },
+                                        {
+                                            "key": "idProof",
+                                            "type": "file",
+                                            "src": []
+                                        },
+                                        {
+                                            "key": "drivingLicense",
+                                            "type": "file",
+                                            "src": []
+                                        },
+                                        {
+                                            "key": "registrationCertificate",
+                                            "type": "file",
+                                            "src": []
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portal/delivery-partner",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portal",
                                         "delivery-partner"
                                     ]
                                 }
@@ -1040,14 +1827,14 @@
                                     "mode": "formdata",
                                     "formdata": [
                                         {
-                                            "key": "fullName",
-                                            "value": "John Doe Updated",
+                                            "key": "vehicleNumber",
+                                            "value": "TS 09 EB 5678",
                                             "type": "text"
                                         },
                                         {
-                                            "key": "vehicleNumber",
-                                            "value": "KA 01 MG 1234",
-                                            "type": "text"
+                                            "key": "registrationCertificate",
+                                            "type": "file",
+                                            "src": []
                                         }
                                     ]
                                 },
@@ -1058,13 +1845,14 @@
                                     ],
                                     "path": [
                                         "api",
+                                        "portal",
                                         "delivery-partner",
                                         ":id"
                                     ],
                                     "variable": [
                                         {
                                             "key": "id",
-                                            "value": "DELIVERY_ID"
+                                            "value": "{{deliveryPartnerId}}"
                                         }
                                     ]
                                 }
@@ -1084,6 +1872,31 @@
         {
             "key": "idToken",
             "value": "YOUR_FIREBASE_ID_TOKEN",
+            "type": "string"
+        },
+        {
+            "key": "deliveryPartnerId",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "officiantId",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "carRentalId",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "makeupId",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "photographyId",
+            "value": "",
             "type": "string"
         }
     ]

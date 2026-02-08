@@ -11,7 +11,7 @@ const bawarchiCollection = db.collection('bawarchi');
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 }
+  limits: { fileSize: 50 * 1024 * 1024 } // 50MB limit for video support
 });
 
 const formatTimestamp = (value) => {
@@ -66,99 +66,52 @@ const PREDEFINED_SPECIALTIES = [
 const validateBawarchiPayload = (payload, { isUpdate = false } = {}) => {
   const errors = [];
   const requiredFields = [
-    'businessName',
-    'phoneNumber',
-    'serviceLocation',
     'fullName',
-    'yearsOfExperience',
-    'cuisineTypes',
-    'pricePerPlate',
-    'minOrderSize',
-    'maxOrderSize',
+    'phoneNumber',
+    'packageName',
+    'packageType',
+    'minGuests',
+    'minPrice',
+    'maxGuests',
+    'maxPrice',
   ];
 
   requiredFields.forEach((f) => {
     if (!isUpdate && payload[f] === undefined) errors.push(`${f} is required`);
   });
 
-  // Validate businessName is a string
-  if (payload.businessName !== undefined && typeof payload.businessName !== 'string') {
-    errors.push('businessName must be a string');
+  // Validate packageName is a string
+  if (payload.packageName !== undefined && typeof payload.packageName !== 'string') {
+    errors.push('packageName must be a string');
   }
 
-  // Validate phoneNumber is a string
-  if (payload.phoneNumber !== undefined && typeof payload.phoneNumber !== 'string') {
-    errors.push('phoneNumber must be a string');
+  // Validate packageType
+  const validPackageTypes = ['Veg', 'Non-Veg', 'Mixed'];
+  if (payload.packageType && !validPackageTypes.includes(payload.packageType)) {
+    errors.push(`packageType must be one of: ${validPackageTypes.join(', ')}`);
   }
 
-  // Validate serviceLocation is a string
-  if (payload.serviceLocation !== undefined && typeof payload.serviceLocation !== 'string') {
-    errors.push('serviceLocation must be a string');
+  // Validate guest counts and prices are numbers
+  if (payload.minGuests !== undefined && isNaN(Number(payload.minGuests))) {
+    errors.push('minGuests must be a number');
+  }
+  if (payload.minPrice !== undefined && isNaN(Number(payload.minPrice))) {
+    errors.push('minPrice must be a number');
+  }
+  if (payload.maxGuests !== undefined && isNaN(Number(payload.maxGuests))) {
+    errors.push('maxGuests must be a number');
+  }
+  if (payload.maxPrice !== undefined && isNaN(Number(payload.maxPrice))) {
+    errors.push('maxPrice must be a number');
   }
 
-  // Validate fullName is a string
-  if (payload.fullName !== undefined && typeof payload.fullName !== 'string') {
-    errors.push('fullName must be a string');
-  }
-
-  // Validate yearsOfExperience is a number
-  if (payload.yearsOfExperience !== undefined && isNaN(Number(payload.yearsOfExperience))) {
-    errors.push('yearsOfExperience must be a number');
-  }
-  if (payload.yearsOfExperience !== undefined && Number(payload.yearsOfExperience) < 0) {
-    errors.push('yearsOfExperience must be a positive number');
-  }
-
-  // Validate cuisineTypes array
-  if (payload.cuisineTypes !== undefined) {
-    if (!Array.isArray(payload.cuisineTypes)) {
-      errors.push('cuisineTypes must be an array');
-    } else if (payload.cuisineTypes.length === 0) {
-      errors.push('At least one cuisine type must be selected');
-    } else {
-      payload.cuisineTypes.forEach((cuisine, index) => {
-        if (typeof cuisine !== 'string') {
-          errors.push(`cuisineTypes[${index}] must be a string`);
-        }
-      });
-    }
-  }
-
-  // Validate specialties array (optional)
-  if (payload.specialties !== undefined) {
-    if (!Array.isArray(payload.specialties)) {
-      errors.push('specialties must be an array');
-    }
-  }
-
-  // Validate pricePerPlate is a number
-  if (payload.pricePerPlate !== undefined && isNaN(Number(payload.pricePerPlate))) {
-    errors.push('pricePerPlate must be a number');
-  }
-  if (payload.pricePerPlate !== undefined && Number(payload.pricePerPlate) < 0) {
-    errors.push('pricePerPlate must be a positive number');
-  }
-
-  // Validate order sizes are numbers
-  if (payload.minOrderSize !== undefined && isNaN(Number(payload.minOrderSize))) {
-    errors.push('minOrderSize must be a number');
-  }
-  if (payload.maxOrderSize !== undefined && isNaN(Number(payload.maxOrderSize))) {
-    errors.push('maxOrderSize must be a number');
-  }
-
-  // Validate minOrderSize < maxOrderSize
+  // Validate minGuests < maxGuests
   if (
-    payload.minOrderSize !== undefined &&
-    payload.maxOrderSize !== undefined &&
-    Number(payload.minOrderSize) >= Number(payload.maxOrderSize)
+    payload.minGuests !== undefined &&
+    payload.maxGuests !== undefined &&
+    Number(payload.minGuests) >= Number(payload.maxGuests)
   ) {
-    errors.push('minOrderSize must be less than maxOrderSize');
-  }
-
-  // Validate staffIncluded boolean (optional)
-  if (payload.staffIncluded !== undefined && typeof payload.staffIncluded !== 'boolean') {
-    errors.push('staffIncluded must be boolean');
+    errors.push('minGuests must be less than maxGuests');
   }
 
   // Validate dishes array (optional)
@@ -170,8 +123,14 @@ const validateBawarchiPayload = (payload, { isUpdate = false } = {}) => {
         if (!dish.dishName || typeof dish.dishName !== 'string') {
           errors.push(`dishes[${index}].dishName is required and must be a string`);
         }
-        if (dish.price !== undefined && isNaN(Number(dish.price))) {
-          errors.push(`dishes[${index}].price must be a number`);
+        if (!dish.dishType || !['Veg', 'Non-Veg'].includes(dish.dishType)) {
+          errors.push(`dishes[${index}].dishType must be 'Veg' or 'Non-Veg'`);
+        }
+        if (!dish.cuisineType) {
+          errors.push(`dishes[${index}].cuisineType is required`);
+        }
+        if (!dish.dishCategory) {
+          errors.push(`dishes[${index}].dishCategory is required`);
         }
       });
     }
@@ -182,46 +141,54 @@ const validateBawarchiPayload = (payload, { isUpdate = false } = {}) => {
     errors.push('description must be a string');
   }
 
+  // Validate media array (optional)
+  if (payload.media !== undefined) {
+    if (!Array.isArray(payload.media)) {
+      errors.push('media must be an array');
+    } else {
+      const videoCount = payload.media.filter(m => m.type === 'video').length;
+      if (videoCount > 1) {
+        errors.push('Only one video is allowed in media');
+      }
+      payload.media.forEach((m, index) => {
+        if (!m.tagService || typeof m.tagService !== 'string') {
+          errors.push(`media[${index}].tagService is required`);
+        }
+      });
+    }
+  }
+
   return errors;
 };
 
-// 🔹 Helper: Upload image to Firebase Storage
-async function uploadImageToFirebase(fileBuffer, filename, folder) {
+// 🔹 Helper: Upload media to Firebase Storage
+async function uploadMediaToFirebase(fileBuffer, filename, folder, contentType) {
   const file = bucket.file(`${folder}/${Date.now()}_${filename}`);
   await file.save(fileBuffer, {
-    metadata: { contentType: 'image/jpeg' },
+    metadata: { contentType: contentType || 'image/jpeg' },
   });
   await file.makePublic();
   return file.publicUrl();
+}
+
+// 🔹 Helper: Determine file type from mimetype
+function getFileType(mimetype) {
+  if (mimetype.startsWith('video/')) return 'video';
+  if (mimetype.startsWith('image/')) return 'image';
+  return 'image';
 }
 
 // 🔹 POST /api/bawarchi (Create Bawarchi Service)
 router.post(
   '/',
   verifyToken,
-  upload.array('images', 20), // Allow up to 20 images
+  upload.array('media', 20),
   async (req, res) => {
     try {
       const vendorId = req.user.uid;
       const payload = req.body || {};
 
       // Parse arrays if they're strings
-      if (typeof payload.cuisineTypes === 'string') {
-        try {
-          payload.cuisineTypes = JSON.parse(payload.cuisineTypes);
-        } catch {
-          payload.cuisineTypes = [payload.cuisineTypes];
-        }
-      }
-
-      if (typeof payload.specialties === 'string') {
-        try {
-          payload.specialties = JSON.parse(payload.specialties);
-        } catch {
-          payload.specialties = payload.specialties ? [payload.specialties] : [];
-        }
-      }
-
       if (typeof payload.dishes === 'string') {
         try {
           payload.dishes = JSON.parse(payload.dishes);
@@ -230,32 +197,19 @@ router.post(
         }
       }
 
-      // Convert string booleans to actual booleans
-      if (payload.staffIncluded !== undefined) {
-        payload.staffIncluded = payload.staffIncluded === 'true' || payload.staffIncluded === true;
+      if (typeof payload.mediaMetadata === 'string') {
+        try {
+          payload.mediaMetadata = JSON.parse(payload.mediaMetadata);
+        } catch {
+          payload.mediaMetadata = [];
+        }
       }
 
       // Convert numeric strings to numbers
-      if (payload.yearsOfExperience !== undefined) {
-        payload.yearsOfExperience = Number(payload.yearsOfExperience);
-      }
-      if (payload.pricePerPlate !== undefined) {
-        payload.pricePerPlate = Number(payload.pricePerPlate);
-      }
-      if (payload.minOrderSize !== undefined) {
-        payload.minOrderSize = Number(payload.minOrderSize);
-      }
-      if (payload.maxOrderSize !== undefined) {
-        payload.maxOrderSize = Number(payload.maxOrderSize);
-      }
-
-      // Convert dish prices to numbers
-      if (Array.isArray(payload.dishes)) {
-        payload.dishes = payload.dishes.map((dish) => ({
-          ...dish,
-          price: dish.price !== undefined ? Number(dish.price) : undefined,
-        }));
-      }
+      if (payload.minGuests !== undefined) payload.minGuests = Number(payload.minGuests);
+      if (payload.minPrice !== undefined) payload.minPrice = Number(payload.minPrice);
+      if (payload.maxGuests !== undefined) payload.maxGuests = Number(payload.maxGuests);
+      if (payload.maxPrice !== undefined) payload.maxPrice = Number(payload.maxPrice);
 
       // Convert termsAccepted to boolean
       payload.termsAccepted = payload.termsAccepted === 'true' || payload.termsAccepted === true;
@@ -269,36 +223,55 @@ router.post(
         });
       }
 
-      // Upload images to Firebase Storage
-      const imageFiles = req.files || [];
-      const imageUrls = [];
+      // Upload media to Firebase Storage
+      const mediaFiles = req.files || [];
+      const mediaItems = [];
 
-      for (const file of imageFiles) {
-        const imageUrl = await uploadImageToFirebase(
+      // Check video count
+      const videoFiles = mediaFiles.filter(f => getFileType(f.mimetype) === 'video');
+      if (videoFiles.length > 1) {
+        return res.status(400).json({ status: 'error', message: 'Only one video is allowed' });
+      }
+
+      for (let i = 0; i < mediaFiles.length; i++) {
+        const file = mediaFiles[i];
+        const fileType = getFileType(file.mimetype);
+        const folder = fileType === 'video' ? 'bawarchi/videos' : 'bawarchi/images';
+
+        const mediaUrl = await uploadMediaToFirebase(
           file.buffer,
           file.originalname,
-          'bawarchi/images'
+          folder,
+          file.mimetype
         );
-        imageUrls.push(imageUrl);
+
+        const metadata = Array.isArray(payload.mediaMetadata) && payload.mediaMetadata[i]
+          ? payload.mediaMetadata[i]
+          : {};
+
+        mediaItems.push({
+          url: mediaUrl,
+          type: fileType,
+          tagService: metadata.tagService || 'General',
+          description: metadata.description || '',
+          filename: file.originalname,
+          mimetype: file.mimetype,
+        });
       }
 
       const timestamp = admin.firestore.FieldValue.serverTimestamp();
       const docRef = await bawarchiCollection.add({
         vendorId,
-        businessName: payload.businessName,
-        phoneNumber: payload.phoneNumber,
-        serviceLocation: payload.serviceLocation,
         fullName: payload.fullName,
-        yearsOfExperience: payload.yearsOfExperience,
-        cuisineTypes: payload.cuisineTypes,
-        specialties: payload.specialties || [],
-        pricePerPlate: payload.pricePerPlate,
-        minOrderSize: payload.minOrderSize,
-        maxOrderSize: payload.maxOrderSize,
-        staffIncluded: payload.staffIncluded || false,
+        phoneNumber: payload.phoneNumber,
+        packageName: payload.packageName,
+        packageType: payload.packageType,
+        minGuests: payload.minGuests,
+        minPrice: payload.minPrice,
+        maxGuests: payload.maxGuests,
+        maxPrice: payload.maxPrice,
         dishes: payload.dishes || [],
-        images: imageUrls,
-        description: payload.description || '',
+        media: mediaItems,
         termsAccepted: payload.termsAccepted,
         createdAt: timestamp,
         updatedAt: timestamp,
@@ -318,8 +291,7 @@ router.post(
         message: error.message,
       });
     }
-  }
-);
+  });
 
 // 🔹 GET /api/bawarchi (Get all bawarchi services by vendor)
 router.get('/', verifyToken, async (req, res) => {
@@ -387,11 +359,10 @@ router.get('/options/predefined', (req, res) => {
   });
 });
 
-// 🔹 PUT /api/bawarchi/:id (Update Bawarchi Service)
 router.put(
   '/:id',
   verifyToken,
-  upload.array('images', 20),
+  upload.array('media', 20),
   async (req, res) => {
     try {
       const vendorId = req.user.uid;
@@ -417,22 +388,6 @@ router.put(
       }
 
       // Parse arrays if they're strings
-      if (typeof payload.cuisineTypes === 'string') {
-        try {
-          payload.cuisineTypes = JSON.parse(payload.cuisineTypes);
-        } catch {
-          payload.cuisineTypes = [payload.cuisineTypes];
-        }
-      }
-
-      if (typeof payload.specialties === 'string') {
-        try {
-          payload.specialties = JSON.parse(payload.specialties);
-        } catch {
-          payload.specialties = payload.specialties ? [payload.specialties] : [];
-        }
-      }
-
       if (typeof payload.dishes === 'string') {
         try {
           payload.dishes = JSON.parse(payload.dishes);
@@ -441,24 +396,11 @@ router.put(
         }
       }
 
-      // Convert string booleans to actual booleans
-      if (payload.staffIncluded !== undefined) {
-        payload.staffIncluded = payload.staffIncluded === 'true' || payload.staffIncluded === true;
-      }
-
       // Convert numeric strings to numbers
-      if (payload.yearsOfExperience !== undefined) payload.yearsOfExperience = Number(payload.yearsOfExperience);
-      if (payload.pricePerPlate !== undefined) payload.pricePerPlate = Number(payload.pricePerPlate);
-      if (payload.minOrderSize !== undefined) payload.minOrderSize = Number(payload.minOrderSize);
-      if (payload.maxOrderSize !== undefined) payload.maxOrderSize = Number(payload.maxOrderSize);
-
-      // Convert dish prices to numbers
-      if (Array.isArray(payload.dishes)) {
-        payload.dishes = payload.dishes.map((dish) => ({
-          ...dish,
-          price: dish.price !== undefined ? Number(dish.price) : undefined,
-        }));
-      }
+      if (payload.minGuests !== undefined) payload.minGuests = Number(payload.minGuests);
+      if (payload.minPrice !== undefined) payload.minPrice = Number(payload.minPrice);
+      if (payload.maxGuests !== undefined) payload.maxGuests = Number(payload.maxGuests);
+      if (payload.maxPrice !== undefined) payload.maxPrice = Number(payload.maxPrice);
 
       // Convert termsAccepted to boolean
       if (payload.termsAccepted !== undefined) payload.termsAccepted = payload.termsAccepted === 'true' || payload.termsAccepted === true;
@@ -472,30 +414,64 @@ router.put(
         });
       }
 
-      // Handle images
-      let imageUrls = existingData.images || [];
-      if (payload.images !== undefined) {
-        if (typeof payload.images === 'string') {
-          try { payload.images = JSON.parse(payload.images); } catch { }
+      // Handle media
+      let mediaItems = [];
+      if (payload.media !== undefined) {
+        if (typeof payload.media === 'string') {
+          try { payload.media = JSON.parse(payload.media); } catch { }
         }
-        if (Array.isArray(payload.images)) {
-          imageUrls = payload.images;
+        if (Array.isArray(payload.media)) {
+          mediaItems = payload.media;
+        }
+      } else {
+        mediaItems = existingData.media || [];
+      }
+
+      const existingVideos = mediaItems.filter(m => m.type === 'video').length;
+      const mediaFiles = req.files || [];
+      const newVideoFiles = mediaFiles.filter(f => getFileType(f.mimetype) === 'video');
+
+      if (existingVideos + newVideoFiles.length > 1) {
+        return res.status(400).json({ status: 'error', message: 'Only one video is allowed in total' });
+      }
+
+      if (typeof payload.mediaMetadata === 'string') {
+        try {
+          payload.mediaMetadata = JSON.parse(payload.mediaMetadata);
+        } catch {
+          payload.mediaMetadata = [];
         }
       }
 
-      const imageFiles = req.files || [];
-      for (const file of imageFiles) {
-        const imageUrl = await uploadImageToFirebase(
+      for (let i = 0; i < mediaFiles.length; i++) {
+        const file = mediaFiles[i];
+        const fileType = getFileType(file.mimetype);
+        const folder = fileType === 'video' ? 'bawarchi/videos' : 'bawarchi/images';
+
+        const mediaUrl = await uploadMediaToFirebase(
           file.buffer,
           file.originalname,
-          'bawarchi/images'
+          folder,
+          file.mimetype
         );
-        imageUrls.push(imageUrl);
+
+        const metadata = Array.isArray(payload.mediaMetadata) && payload.mediaMetadata[i]
+          ? payload.mediaMetadata[i]
+          : {};
+
+        mediaItems.push({
+          url: mediaUrl,
+          type: fileType,
+          tagService: metadata.tagService || 'General',
+          description: metadata.description || '',
+          filename: file.originalname,
+          mimetype: file.mimetype,
+        });
       }
 
       const updateData = {
         ...payload,
-        images: imageUrls,
+        media: mediaItems,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       };
 

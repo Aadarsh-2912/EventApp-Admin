@@ -9,10 +9,10 @@ const admin = getAdmin();
 const bucket = admin.storage().bucket();
 const carRentalCollection = db.collection('carRental');
 
-// 🔹 Multer for image uploads (store temporarily in memory)
+// 🔹 Multer for media uploads
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit for images
+  limits: { fileSize: 50 * 1024 * 1024 } // 50MB limit
 });
 
 // 🔹 Format Firestore timestamp
@@ -128,21 +128,28 @@ const validateCarRentalPayload = (payload, { isUpdate = false } = {}) => {
   return errors;
 };
 
-// 🔹 Helper: Upload image to Firebase Storage
-async function uploadImageToFirebase(fileBuffer, filename, folder) {
+// 🔹 Helper: Upload media to Firebase Storage
+async function uploadMediaToFirebase(fileBuffer, filename, folder, contentType) {
   const file = bucket.file(`${folder}/${Date.now()}_${filename}`);
   await file.save(fileBuffer, {
-    metadata: { contentType: 'image/jpeg' },
+    metadata: { contentType: contentType || 'image/jpeg' },
   });
   await file.makePublic();
   return file.publicUrl();
+}
+
+// 🔹 Helper: Determine file type from mimetype
+function getFileType(mimetype) {
+  if (mimetype.startsWith('video/')) return 'video';
+  if (mimetype.startsWith('image/')) return 'image';
+  return 'image';
 }
 
 // 🔹 POST /api/car-rental (Create Car Rental Service)
 router.post(
   '/',
   verifyToken,
-  upload.array('carImages', 50), // Allow up to 50 images total (for multiple cars)
+  upload.any(), // Associate files with cars via fieldnames like cars[0].media
   async (req, res) => {
     try {
       const vendorId = req.user.uid;
@@ -172,7 +179,7 @@ router.post(
           yearOfManufacture: Number(car.yearOfManufacture),
           chargesPerHour: Number(car.chargesPerHour),
           extraChargesPerHour: car.extraChargesPerHour !== undefined ? Number(car.extraChargesPerHour) : 0,
-          images: car.images || [], // Will be populated from uploaded files
+          media: car.media || [], // Will be populated from uploaded files
         }));
       }
 
@@ -185,21 +192,35 @@ router.post(
         });
       }
 
-      // Process uploaded images
-      // Images should be associated with cars based on metadata or order
+      // Upload images and associate them with cars
       const imageFiles = req.files || [];
       const carImageMap = {}; // Map to store images for each car
 
-      // If carImageMetadata is provided, use it to map images to cars
-      let carImageMetadata = [];
-      if (typeof payload.carImageMetadata === 'string') {
-        try {
-          carImageMetadata = JSON.parse(payload.carImageMetadata);
-        } catch {
-          carImageMetadata = [];
+      for (const file of imageFiles) {
+        // Try to find index from fieldname: cars[0].media or carImages_0
+        const match = file.fieldname.match(/cars\[(\d+)\]/) || file.fieldname.match(/carImages_(\d+)/) || file.fieldname.match(/carImages\[(\d+)\]/);
+        const carIndex = match ? parseInt(match[1]) : 0;
+
+        if (!carImageMap[carIndex]) {
+          carImageMap[carIndex] = [];
         }
-      } else if (Array.isArray(payload.carImageMetadata)) {
-        carImageMetadata = payload.carImageMetadata;
+
+        const fileType = getFileType(file.mimetype);
+        const imageUrl = await uploadMediaToFirebase(
+          file.buffer,
+          file.originalname,
+          `carRental/cars/${carIndex}`,
+          file.mimetype
+        );
+
+        carImageMap[carIndex].push({
+          url: imageUrl,
+          type: fileType,
+          tagService: 'Car Image',
+          description: '',
+          filename: file.originalname,
+          mimetype: file.mimetype,
+        });
       }
 
       // Upload images and associate them with cars
@@ -212,23 +233,30 @@ router.post(
           carImageMap[carIndex] = [];
         }
 
-        const imageUrl = await uploadImageToFirebase(
+        const fileType = getFileType(file.mimetype);
+        const imageUrl = await uploadMediaToFirebase(
           file.buffer,
           file.originalname,
-          `carRental/cars/${carIndex}`
+          `carRental/cars/${carIndex}`,
+          file.mimetype
         );
-        carImageMap[carIndex].push(imageUrl);
+
+        carImageMap[carIndex].push({
+          url: imageUrl,
+          type: fileType,
+          tagService: 'Car Image',
+          description: '',
+          filename: file.originalname,
+          mimetype: file.mimetype,
+        });
       }
 
-      // Assign images to cars
+      // Assign media to cars
       payload.cars.forEach((car, index) => {
         if (carImageMap[index] && carImageMap[index].length > 0) {
-          car.images = carImageMap[index];
-        } else if (car.images && Array.isArray(car.images)) {
-          // Keep existing images if provided
-          car.images = car.images;
-        } else {
-          car.images = [];
+          car.media = [...(car.media || []), ...carImageMap[index]];
+        } else if (!car.media) {
+          car.media = [];
         }
       });
 
@@ -317,7 +345,7 @@ router.get('/:id', verifyToken, async (req, res) => {
 });
 
 // 🔹 PUT /api/car-rental/:id/cars/:carIndex (Update a specific car)
-router.put('/:id/cars/:carIndex', verifyToken, upload.array('carImages', 10), async (req, res) => {
+router.put('/:id/cars/:carIndex', verifyToken, upload.any(), async (req, res) => {
   try {
     const vendorId = req.user.uid;
     const carRentalId = req.params.id;
@@ -361,16 +389,25 @@ router.put('/:id/cars/:carIndex', verifyToken, upload.array('carImages', 10), as
     // Upload new images if provided
     const imageFiles = req.files || [];
     if (imageFiles.length > 0) {
-      const newImages = [];
+      const newMedia = [];
       for (const file of imageFiles) {
-        const imageUrl = await uploadImageToFirebase(
+        const fileType = getFileType(file.mimetype);
+        const imageUrl = await uploadMediaToFirebase(
           file.buffer,
           file.originalname,
-          `carRental/cars/${carIndex}`
+          `carRental/cars/${carIndex}`,
+          file.mimetype
         );
-        newImages.push(imageUrl);
+        newMedia.push({
+          url: imageUrl,
+          type: fileType,
+          tagService: 'Car Image',
+          description: '',
+          filename: file.originalname,
+          mimetype: file.mimetype,
+        });
       }
-      updatedCar.images = [...(updatedCar.images || []), ...newImages];
+      updatedCar.media = [...(updatedCar.media || []), ...newMedia];
     }
 
     data.cars[carIndex] = updatedCar;
