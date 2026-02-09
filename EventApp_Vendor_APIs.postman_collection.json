@@ -368,6 +368,63 @@
                                     ]
                                 }
                             }
+                        },
+                        {
+                            "name": "Create Upcoming Event",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{idToken}}"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"eventName\": \"Summer Wedding Trial\",\n    \"eventDate\": \"2024-07-20\",\n    \"eventTime\": \"12:00 PM\",\n    \"eventVenueAddress\": \"Green Garden, City\",\n    \"contactNumber\": \"+1234567890\",\n    \"trialMenu\": [\n        {\n            \"dishName\": \"Chicken Pasta\",\n            \"dishType\": \"Non-Veg\",\n            \"cuisineType\": \"Italian\",\n            \"price\": 120\n        },\n        {\n            \"dishName\": \"Veg Korma\",\n            \"dishType\": \"Veg\",\n            \"cuisineType\": \"Indian\",\n            \"price\": 100\n        }\n    ]\n}",
+                                    "options": {
+                                        "raw": {
+                                            "language": "json"
+                                        }
+                                    }
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portal/catering/upcoming-events",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portal",
+                                        "catering",
+                                        "upcoming-events"
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "name": "Get Upcoming Events",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{idToken}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portal/catering/upcoming-events",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portal",
+                                        "catering",
+                                        "upcoming-events"
+                                    ]
+                                }
+                            }
                         }
                     ]
                 },

@@ -8,6 +8,7 @@ const db = getFirestore();
 const admin = getAdmin();
 const bucket = admin.storage().bucket();
 const cateringCollection = db.collection('catering');
+const upcomingEventsCollection = db.collection('cateringUpcomingEvents');
 
 // 🔹 Multer for image uploads (store temporarily in memory)
 const upload = multer({
@@ -28,6 +29,17 @@ const formatCatering = (doc) => {
   const data = doc.data();
   return {
     cateringId: doc.id,
+    ...data,
+    createdAt: formatTimestamp(data.createdAt),
+    updatedAt: formatTimestamp(data.updatedAt),
+  };
+};
+
+const formatUpcomingEvent = (doc) => {
+  if (!doc.exists) return null;
+  const data = doc.data();
+  return {
+    id: doc.id,
     ...data,
     createdAt: formatTimestamp(data.createdAt),
     updatedAt: formatTimestamp(data.updatedAt),
@@ -143,6 +155,13 @@ router.post(
       });
 
       const created = await docRef.get();
+
+      // Update vendor profile with service and onboarding status
+      await db.collection('vendors').doc(vendorId).update({
+        service: 'Catering',
+        is_onboarded: true
+      });
+
       res.status(201).json({ status: 'success', message: 'Catering service created successfully', data: formatCatering(created) });
     } catch (error) {
       console.error('Catering creation failed:', error);
@@ -150,6 +169,82 @@ router.post(
     }
   }
 );
+
+// 🔹 POST /api/catering/upcoming-events (Create Upcoming Event)
+router.post(
+  '/upcoming-events',
+  verifyToken,
+  async (req, res) => {
+    try {
+      const vendorId = req.user.uid;
+      const {
+        eventName,
+        eventDate,
+        eventTime,
+        eventVenueAddress,
+        contactNumber,
+        trialMenu
+      } = req.body;
+
+      if (!eventName || !eventDate || !eventTime) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'Event Name, Date, and Time are required'
+        });
+      }
+
+      const timestamp = admin.firestore.FieldValue.serverTimestamp();
+      const docRef = await upcomingEventsCollection.add({
+        vendorId,
+        eventName,
+        eventDate,
+        eventTime,
+        eventVenueAddress: eventVenueAddress || '',
+        contactNumber: contactNumber || '',
+        trialMenu: Array.isArray(trialMenu) ? trialMenu : [],
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      });
+
+      const created = await docRef.get();
+      res.status(201).json({
+        status: 'success',
+        message: 'Upcoming event created successfully',
+        data: formatUpcomingEvent(created)
+      });
+    } catch (error) {
+      console.error('Upcoming event creation failed:', error);
+      res.status(500).json({ status: 'error', message: error.message });
+    }
+  }
+);
+
+// 🔹 GET /api/catering/upcoming-events (Get all for vendor)
+router.get('/upcoming-events', verifyToken, async (req, res) => {
+  try {
+    const vendorId = req.user.uid;
+    const snapshot = await upcomingEventsCollection
+      .where('vendorId', '==', vendorId)
+      .get();
+
+    const events = snapshot.docs.map(formatUpcomingEvent).filter(Boolean);
+
+    // In-memory sorting as per previous design decision for other list APIs
+    events.sort((a, b) => {
+      const dateA = a.createdAt ? new Date(a.createdAt) : 0;
+      const dateB = b.createdAt ? new Date(b.createdAt) : 0;
+      return dateB - dateA;
+    });
+
+    res.json({
+      status: 'success',
+      count: events.length,
+      data: events
+    });
+  } catch (error) {
+    res.status(500).json({ status: 'error', message: error.message });
+  }
+});
 
 // 🔹 GET /api/catering (Get all)
 router.get('/', verifyToken, async (req, res) => {

@@ -175,6 +175,13 @@ router.post(
       });
 
       const created = await docRef.get();
+
+      // Update vendor profile with service and onboarding status
+      await db.collection('vendors').doc(vendorId).update({
+        service: 'Florist',
+        is_onboarded: true
+      });
+
       res.status(201).json({ status: 'success', message: 'Florist service created successfully', data: formatFlorist(created) });
     } catch (error) {
       console.error('Florist creation failed:', error);

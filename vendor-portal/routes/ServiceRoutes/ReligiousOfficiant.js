@@ -273,6 +273,12 @@ router.post(
 
       const created = await docRef.get();
 
+      // Update vendor profile with service and onboarding status
+      await db.collection('vendors').doc(vendorId).update({
+        service: 'ReligiousOfficiant',
+        is_onboarded: true
+      });
+
       res.status(201).json({
         status: 'success',
         message: 'Religious officiant service created successfully',

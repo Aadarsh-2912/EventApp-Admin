@@ -86,7 +86,9 @@
                             "vendorId": "firebase_uid_123",
                             "name": "John Doe",
                             "email": "john@example.com",
-                            "phoneNumber": "+1234567890"
+                            "phoneNumber": "+1234567890",
+                            "service": null,
+                            "is_onboarded": false
                         }
                     }
                 }
@@ -190,6 +192,59 @@
                         "cateringId": "c123",
                         "businessName": "Tasty Bites"
                     }
+                }
+            },
+            {
+                "name": "Create Upcoming Event (Catering)",
+                "method": "POST",
+                "path": "/catering/upcoming-events",
+                "description": "Register an upcoming event for catering, including a trial menu.",
+                "test_payload": {
+                    "eventName": "Summer Wedding Trial",
+                    "eventDate": "2024-07-20",
+                    "eventTime": "12:00 PM",
+                    "eventVenueAddress": "Green Garden, City",
+                    "contactNumber": "+1234567890",
+                    "trialMenu": [
+                        {
+                            "dishName": "Chicken Pasta",
+                            "dishType": "Non-Veg",
+                            "cuisineType": "Italian",
+                            "price": 120
+                        },
+                        {
+                            "dishName": "Veg Korma",
+                            "dishType": "Veg",
+                            "cuisineType": "Indian",
+                            "price": 100
+                        }
+                    ]
+                },
+                "success_response": {
+                    "status": "success",
+                    "message": "Upcoming event created successfully",
+                    "data": {
+                        "id": "event123",
+                        "eventName": "Summer Wedding Trial"
+                    }
+                }
+            },
+            {
+                "name": "Get Upcoming Events (Catering)",
+                "method": "GET",
+                "path": "/catering/upcoming-events",
+                "description": "Fetch all upcoming events for the catering vendor.",
+                "success_response": {
+                    "status": "success",
+                    "count": 1,
+                    "data": [
+                        {
+                            "id": "event123",
+                            "eventName": "Summer Wedding Trial",
+                            "eventDate": "2024-07-20",
+                            "eventTime": "12:00 PM"
+                        }
+                    ]
                 }
             },
             {

@@ -95,6 +95,13 @@ router.post(
       });
 
       const created = await docRef.get();
+
+      // Update vendor profile with service and onboarding status
+      await db.collection('vendors').doc(vendorId).update({
+        service: 'InvitationCard',
+        is_onboarded: true
+      });
+
       res.status(201).json({ status: 'success', message: 'Invitation card created successfully', data: formatCard(created) });
     } catch (error) {
       console.error('Card creation failed:', error);
