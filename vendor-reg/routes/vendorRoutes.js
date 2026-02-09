@@ -149,6 +149,7 @@ router.post('/signup/initiate', async (req, res) => {
       phoneNumber: formattedPhone,
       dateOfBirth: payload.dateOfBirth || null,
       gender: payload.gender || null,
+      profile_img: null,
       expiresAt: new Date(Date.now() + 30 * 60 * 1000),
       createdAt: admin.firestore.FieldValue.serverTimestamp()
     });
@@ -237,6 +238,7 @@ router.post('/signup/verify', async (req, res) => {
       service: null,
       is_onboarded: false,
       service_status: false,
+      profile_img: null,
       updatedAt: timestamp,
       createdAt: vendorData.createdAt || timestamp
     });
@@ -407,7 +409,8 @@ router.post('/login/verify', async (req, res) => {
           phoneVerified: true,
           service: vendorData.service || null,
           is_onboarded: vendorData.is_onboarded || false,
-          service_status: vendorData.service_status || false
+          service_status: vendorData.service_status || false,
+          profile_img: vendorData.profile_img || null
         }
       }
     });
@@ -569,7 +572,8 @@ router.post('/', async (req, res) => {
       gender: vendorData.gender || null,
       service: vendorData.service || null,
       is_onboarded: vendorData.is_onboarded || false,
-      service_status: vendorData.service_status || false,
+      service_status: payload.service_status || false,
+      profile_img: null,
       createdAt: timestamp,
       updatedAt: timestamp,
     });

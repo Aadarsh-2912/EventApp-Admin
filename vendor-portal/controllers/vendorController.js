@@ -1,6 +1,8 @@
-const { getFirestore } = require('../config/firebase');
+const { getFirestore, getAdmin } = require('../config/firebase');
 
 const db = getFirestore();
+const admin = getAdmin();
+const bucket = admin.storage().bucket();
 const vendorsCollection = db.collection('vendors');
 
 const getVendorProfile = async (req, res) => {
@@ -50,7 +52,7 @@ const updateVendorProfile = async (req, res) => {
         const updates = req.body;
 
         // Prevent updating critical fields that shouldn't be changed directly or require special handling
-        const forbiddenUpdates = ['vendorId', 'authUid', 'createdAt', 'role', 'service', 'phoneNumber', 'whatsappNumber', 'service_status']; // Service usually changed via admin or specific flow
+        const forbiddenUpdates = ['vendorId', 'authUid', 'createdAt', 'role', 'service', 'phoneNumber', 'whatsappNumber', 'service_status', 'profile_img']; // Service usually changed via admin or specific flow
 
         const cleanUpdates = Object.keys(updates)
             .filter(key => !forbiddenUpdates.includes(key) && updates[key] !== undefined)
@@ -86,7 +88,7 @@ const updateVendorProfile = async (req, res) => {
                 ...vendorData,
                 dateOfBirth: vendorData.dateOfBirth?.toDate ? vendorData.dateOfBirth.toDate().toISOString() : vendorData.dateOfBirth,
                 createdAt: vendorData.createdAt?.toDate ? vendorData.createdAt.toDate().toISOString() : vendorData.createdAt,
-                updatedAt: vendorData.updatedAt?.toDate || vendorData.updatedAt?.toISOString ? vendorData.updatedAt.toISOString() : vendorData.updatedAt
+                updatedAt: vendorData.updatedAt?.toDate ? vendorData.updatedAt.toDate().toISOString() : (vendorData.updatedAt?.toISOString ? vendorData.updatedAt.toISOString() : vendorData.updatedAt)
             }
         });
 
@@ -95,6 +97,53 @@ const updateVendorProfile = async (req, res) => {
         res.status(500).json({
             status: 'error',
             message: 'Failed to update profile',
+            error: error.message
+        });
+    }
+};
+
+
+const updateProfileImage = async (req, res) => {
+    try {
+        const { uid } = req.user;
+        const file = req.file;
+
+        if (!file) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'No image file provided'
+            });
+        }
+
+        const folder = 'vendor_profiles';
+        const filename = `${uid}_${Date.now()}_${file.originalname}`;
+        const remoteFile = bucket.file(`${folder}/${filename}`);
+
+        await remoteFile.save(file.buffer, {
+            metadata: { contentType: file.mimetype },
+        });
+
+        await remoteFile.makePublic();
+        const publicUrl = remoteFile.publicUrl();
+
+        await vendorsCollection.doc(uid).update({
+            profile_img: publicUrl,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        res.json({
+            status: 'success',
+            message: 'Profile image updated successfully',
+            data: {
+                profile_img: publicUrl
+            }
+        });
+
+    } catch (error) {
+        console.error('Error updating vendor profile image:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to update profile image',
             error: error.message
         });
     }
@@ -128,5 +177,6 @@ const logoutVendor = async (req, res) => {
 module.exports = {
     getVendorProfile,
     updateVendorProfile,
+    updateProfileImage,
     logoutVendor
 };

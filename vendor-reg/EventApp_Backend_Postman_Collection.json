@@ -129,7 +129,7 @@
                                 "verify"
                             ]
                         },
-                        "description": "Verifies the Firebase ID Token (obtained after client-side SMS verification) and logs the vendor in. \n\n**Response**: Includes `new_user: false` and `service_status` in the data object."
+                        "description": "Verifies the Firebase ID Token (obtained after client-side SMS verification) and logs the vendor in. \n\n**Response**: Includes `new_user: false`, `service_status`, and `profile_img` in the data object."
                     },
                     "response": []
                 }
@@ -192,6 +192,42 @@
                                 "portal",
                                 "vendor",
                                 "profile"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Update Profile Image",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "profile_img",
+                                    "type": "file",
+                                    "src": []
+                                }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/portal/vendor/profile/image",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "portal",
+                                "vendor",
+                                "profile",
+                                "image"
                             ]
                         }
                     },
