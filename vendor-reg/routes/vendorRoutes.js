@@ -34,7 +34,8 @@ const formatVendor = (doc) => {
     ...data,
     dateOfBirth: formatTimestamp(data.dateOfBirth),
     createdAt: formatTimestamp(data.createdAt),
-    updatedAt: formatTimestamp(data.updatedAt)
+    updatedAt: formatTimestamp(data.updatedAt),
+    profile_img: data.profile_img || null
   };
 };
 

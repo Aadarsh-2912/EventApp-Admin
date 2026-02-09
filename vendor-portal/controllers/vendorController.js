@@ -31,7 +31,8 @@ const getVendorProfile = async (req, res) => {
                 // Format timestamps
                 dateOfBirth: vendorData.dateOfBirth?.toDate ? vendorData.dateOfBirth.toDate().toISOString() : vendorData.dateOfBirth,
                 createdAt: vendorData.createdAt?.toDate ? vendorData.createdAt.toDate().toISOString() : vendorData.createdAt,
-                updatedAt: vendorData.updatedAt?.toDate ? vendorData.updatedAt.toDate().toISOString() : vendorData.updatedAt
+                updatedAt: vendorData.updatedAt?.toDate ? vendorData.updatedAt.toDate().toISOString() : vendorData.updatedAt,
+                profile_img: vendorData.profile_img || null
             }
         });
 
@@ -88,7 +89,8 @@ const updateVendorProfile = async (req, res) => {
                 ...vendorData,
                 dateOfBirth: vendorData.dateOfBirth?.toDate ? vendorData.dateOfBirth.toDate().toISOString() : vendorData.dateOfBirth,
                 createdAt: vendorData.createdAt?.toDate ? vendorData.createdAt.toDate().toISOString() : vendorData.createdAt,
-                updatedAt: vendorData.updatedAt?.toDate ? vendorData.updatedAt.toDate().toISOString() : (vendorData.updatedAt?.toISOString ? vendorData.updatedAt.toISOString() : vendorData.updatedAt)
+                updatedAt: vendorData.updatedAt?.toDate ? vendorData.updatedAt.toDate().toISOString() : (vendorData.updatedAt?.toISOString ? vendorData.updatedAt.toISOString() : vendorData.updatedAt),
+                profile_img: vendorData.profile_img || null
             }
         });
 
