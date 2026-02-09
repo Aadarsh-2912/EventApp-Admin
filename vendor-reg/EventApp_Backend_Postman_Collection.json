@@ -1601,7 +1601,7 @@
                                     "formdata": [
                                         {
                                             "key": "businessName",
-                                            "value": "Premier Luxury Rentals",
+                                            "value": "Elite Luxury Wheels",
                                             "type": "text"
                                         },
                                         {
@@ -1611,16 +1611,21 @@
                                         },
                                         {
                                             "key": "serviceLocation",
-                                            "value": "Hyderabad, TS",
+                                            "value": "Hyderabad, Telangana",
                                             "type": "text"
                                         },
                                         {
                                             "key": "cars",
-                                            "value": "[{\"brandName\":\"Lamborghini\",\"modelName\":\"Revuelto\",\"carCategory\":\"Sports Car\",\"yearOfManufacture\":2022,\"chargesPerHour\":10000,\"extraChargesPerHour\":1000}]",
+                                            "value": "[{\"brandName\":\"Lamborghini\",\"modelName\":\"Revuelto\",\"carCategory\":\"Sports Car\",\"yearOfManufacture\":2023,\"chargesPerHour\":15000,\"extraChargesPerHour\":2000}, {\"brandName\":\"Rolls Royce\",\"modelName\":\"Ghost\",\"carCategory\":\"Luxury\",\"yearOfManufacture\":2022,\"chargesPerHour\":25000,\"extraChargesPerHour\":3000}]",
                                             "type": "text"
                                         },
                                         {
-                                            "key": "cars[0].media",
+                                            "key": "carImages_0",
+                                            "type": "file",
+                                            "src": []
+                                        },
+                                        {
+                                            "key": "carImages_1",
                                             "type": "file",
                                             "src": []
                                         },
@@ -1644,42 +1649,6 @@
                                 }
                             },
                             "response": []
-                        },
-                        {
-                            "name": "Update Specific Car",
-                            "request": {
-                                "method": "PUT",
-                                "header": [],
-                                "body": {
-                                    "mode": "formdata",
-                                    "formdata": [
-                                        {
-                                            "key": "chargesPerHour",
-                                            "value": "11000",
-                                            "type": "text"
-                                        },
-                                        {
-                                            "key": "media",
-                                            "type": "file",
-                                            "src": []
-                                        }
-                                    ]
-                                },
-                                "url": {
-                                    "raw": "{{baseUrl}}/api/portal/car-rental/{{carRentalId}}/cars/0",
-                                    "host": [
-                                        "{{baseUrl}}"
-                                    ],
-                                    "path": [
-                                        "api",
-                                        "portal",
-                                        "car-rental",
-                                        "{{carRentalId}}",
-                                        "cars",
-                                        "0"
-                                    ]
-                                }
-                            }
                         },
                         {
                             "name": "Get All Car Rentals",
@@ -1721,7 +1690,7 @@
                             "response": []
                         },
                         {
-                            "name": "Update Car Rental General",
+                            "name": "Update General Info",
                             "request": {
                                 "method": "PUT",
                                 "header": [],
@@ -1730,17 +1699,7 @@
                                     "formdata": [
                                         {
                                             "key": "businessName",
-                                            "value": "Royal Car Rentals Updated",
-                                            "type": "text"
-                                        },
-                                        {
-                                            "key": "phoneNumber",
-                                            "value": "+919876543222",
-                                            "type": "text"
-                                        },
-                                        {
-                                            "key": "serviceLocation",
-                                            "value": "Hyderabad, Telangana",
+                                            "value": "Elite Luxury Wheels Updated",
                                             "type": "text"
                                         },
                                         {
@@ -1751,7 +1710,7 @@
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/portal/car-rental/{{carRentalId}}",
+                                    "raw": "{{baseUrl}}/api/portal/car-rental/:id",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -1759,19 +1718,40 @@
                                         "api",
                                         "portal",
                                         "car-rental",
-                                        "{{carRentalId}}"
+                                        ":id"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "id",
+                                            "value": "CAR_RENTAL_ID"
+                                        }
                                     ]
                                 }
                             },
                             "response": []
                         },
                         {
-                            "name": "Delete Car Rental",
+                            "name": "Update Specific Car",
                             "request": {
-                                "method": "DELETE",
+                                "method": "PUT",
                                 "header": [],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "chargesPerHour",
+                                            "value": "16000",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "media",
+                                            "type": "file",
+                                            "src": []
+                                        }
+                                    ]
+                                },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/portal/car-rental/{{carRentalId}}",
+                                    "raw": "{{baseUrl}}/api/portal/car-rental/:id/cars/:carIndex",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -1779,7 +1759,19 @@
                                         "api",
                                         "portal",
                                         "car-rental",
-                                        "{{carRentalId}}"
+                                        ":id",
+                                        "cars",
+                                        ":carIndex"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "id",
+                                            "value": "CAR_RENTAL_ID"
+                                        },
+                                        {
+                                            "key": "carIndex",
+                                            "value": "0"
+                                        }
                                     ]
                                 }
                             },
@@ -1791,7 +1783,7 @@
                                 "method": "DELETE",
                                 "header": [],
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/portal/car-rental/{{carRentalId}}/cars/0",
+                                    "raw": "{{baseUrl}}/api/portal/car-rental/:id/cars/:carIndex",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -1799,9 +1791,45 @@
                                         "api",
                                         "portal",
                                         "car-rental",
-                                        "{{carRentalId}}",
+                                        ":id",
                                         "cars",
-                                        "0"
+                                        ":carIndex"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "id",
+                                            "value": "CAR_RENTAL_ID"
+                                        },
+                                        {
+                                            "key": "carIndex",
+                                            "value": "0"
+                                        }
+                                    ]
+                                }
+                            },
+                            "response": []
+                        },
+                        {
+                            "name": "Delete Car Rental",
+                            "request": {
+                                "method": "DELETE",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/portal/car-rental/:id",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "portal",
+                                        "car-rental",
+                                        ":id"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "id",
+                                            "value": "CAR_RENTAL_ID"
+                                        }
                                     ]
                                 }
                             },
@@ -2545,96 +2573,7 @@
                     "name": "Invitation Cards",
                     "item": [
                         {
-                            "name": "Create Invitation Card",
-                            "request": {
-                                "method": "POST",
-                                "header": [],
-                                "body": {
-                                    "mode": "formdata",
-                                    "formdata": [
-                                        {
-                                            "key": "productTitle",
-                                            "value": "Royal Gold Foil Wedding Card",
-                                            "type": "text"
-                                        },
-                                        {
-                                            "key": "eventType",
-                                            "value": "Wedding",
-                                            "type": "text"
-                                        },
-                                        {
-                                            "key": "religion",
-                                            "value": "Hindu",
-                                            "type": "text"
-                                        },
-                                        {
-                                            "key": "cardType",
-                                            "value": "Traditional",
-                                            "type": "text"
-                                        },
-                                        {
-                                            "key": "printingStyle",
-                                            "value": "Foil Stamped",
-                                            "type": "text"
-                                        },
-                                        {
-                                            "key": "cardMaterial",
-                                            "value": "Handmade Paper",
-                                            "type": "text"
-                                        },
-                                        {
-                                            "key": "description",
-                                            "value": "Premium gold foil stamped wedding card with elegant floral patterns.",
-                                            "type": "text"
-                                        },
-                                        {
-                                            "key": "minimumOrderQuantity",
-                                            "value": "100",
-                                            "type": "text"
-                                        },
-                                        {
-                                            "key": "deliveryTimeframe",
-                                            "value": "10 Days",
-                                            "type": "text"
-                                        },
-                                        {
-                                            "key": "includesRSVPCard",
-                                            "value": "true",
-                                            "type": "text"
-                                        },
-                                        {
-                                            "key": "pricePerCard",
-                                            "value": "150",
-                                            "type": "text"
-                                        },
-                                        {
-                                            "key": "media",
-                                            "type": "file",
-                                            "src": []
-                                        },
-                                        {
-                                            "key": "termsAccepted",
-                                            "value": "true",
-                                            "type": "text"
-                                        }
-                                    ]
-                                },
-                                "url": {
-                                    "raw": "{{baseUrl}}/api/portal/invitation-cards",
-                                    "host": [
-                                        "{{baseUrl}}"
-                                    ],
-                                    "path": [
-                                        "api",
-                                        "portal",
-                                        "invitation-cards"
-                                    ]
-                                }
-                            },
-                            "response": []
-                        },
-                        {
-                            "name": "Get All Invitation Cards",
+                            "name": "Get All Cards",
                             "request": {
                                 "method": "GET",
                                 "header": [],
@@ -2653,27 +2592,7 @@
                             "response": []
                         },
                         {
-                            "name": "Get Single Invitation Card",
-                            "request": {
-                                "method": "GET",
-                                "header": [],
-                                "url": {
-                                    "raw": "{{baseUrl}}/api/portal/invitation-cards/{{invitationCardId}}",
-                                    "host": [
-                                        "{{baseUrl}}"
-                                    ],
-                                    "path": [
-                                        "api",
-                                        "portal",
-                                        "invitation-cards",
-                                        "{{invitationCardId}}"
-                                    ]
-                                }
-                            },
-                            "response": []
-                        },
-                        {
-                            "name": "Update Invitation Card",
+                            "name": "Update Card",
                             "request": {
                                 "method": "PUT",
                                 "header": [],
@@ -2703,7 +2622,7 @@
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/portal/invitation-cards/{{invitationCardId}}",
+                                    "raw": "{{baseUrl}}/api/portal/invitation-cards/:id",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -2711,27 +2630,13 @@
                                         "api",
                                         "portal",
                                         "invitation-cards",
-                                        "{{invitationCardId}}"
-                                    ]
-                                }
-                            },
-                            "response": []
-                        },
-                        {
-                            "name": "Delete Invitation Card",
-                            "request": {
-                                "method": "DELETE",
-                                "header": [],
-                                "url": {
-                                    "raw": "{{baseUrl}}/api/portal/invitation-cards/{{invitationCardId}}",
-                                    "host": [
-                                        "{{baseUrl}}"
+                                        ":id"
                                     ],
-                                    "path": [
-                                        "api",
-                                        "portal",
-                                        "invitation-cards",
-                                        "{{invitationCardId}}"
+                                    "variable": [
+                                        {
+                                            "key": "id",
+                                            "value": "CARD_ID"
+                                        }
                                     ]
                                 }
                             },

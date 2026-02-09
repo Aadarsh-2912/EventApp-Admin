@@ -1156,7 +1156,7 @@
                                             "type": "text"
                                         },
                                         {
-                                            "key": "cars[0].media",
+                                            "key": "carImages_0",
                                             "type": "file",
                                             "src": []
                                         },

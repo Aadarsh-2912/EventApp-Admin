@@ -39,18 +39,28 @@ const PREDEFINED_CAR_BRANDS = [
   'Toyota',
   'Honda',
   'Ford',
-  'BMW',
-  'Mercedes-Benz',
-  'Audi',
   'Volkswagen',
   'Hyundai',
   'Maruti Suzuki',
   'Tata',
   'Mahindra',
+  'Kia',
+  'Renault',
+  'Nissan',
+  'Skoda',
+  'MG',
+  'BMW',
+  'Mercedes-Benz',
+  'Audi',
+  'Jaguar',
+  'Land Rover',
+  'Volvo',
+  'Porsche',
   'Lamborghini',
   'Ferrari',
-  'Porsche',
-  'Jaguar',
+  'Mini',
+  'Rolls Royce',
+  'Bentley',
   'Other'
 ];
 
@@ -82,6 +92,10 @@ const validateCarRentalPayload = (payload, { isUpdate = false } = {}) => {
   requiredFields.forEach((f) => {
     if (!isUpdate && payload[f] === undefined) errors.push(`${f} is required`);
   });
+
+  if (!isUpdate && payload.termsAccepted !== true) {
+    errors.push('Terms and conditions must be accepted');
+  }
 
   // Validate cars array
   if (payload.cars !== undefined) {
@@ -116,7 +130,8 @@ const validateCarRentalPayload = (payload, { isUpdate = false } = {}) => {
         if (car.extraChargesPerHour !== undefined && Number(car.extraChargesPerHour) < 0) {
           errors.push(`cars[${index}].extraChargesPerHour must be a positive number`);
         }
-        // Validate year is reasonable (1900 to current year + 1)
+        // Note: As per UI requirement, driver must be provided with the vehicle 
+        // and charges are included in chargesPerHour.
         const currentYear = new Date().getFullYear();
         if (car.yearOfManufacture < 1900 || car.yearOfManufacture > currentYear + 1) {
           errors.push(`cars[${index}].yearOfManufacture must be between 1900 and ${currentYear + 1}`);
@@ -196,10 +211,20 @@ router.post(
       const imageFiles = req.files || [];
       const carImageMap = {}; // Map to store images for each car
 
+      let carsKeyFileIndex = 0;
       for (const file of imageFiles) {
-        // Try to find index from fieldname: cars[0].media or carImages_0
+        let carIndex;
+        // Try to find index from fieldname: cars[0].media, carImages_0, or carImages[0]
         const match = file.fieldname.match(/cars\[(\d+)\]/) || file.fieldname.match(/carImages_(\d+)/) || file.fieldname.match(/carImages\[(\d+)\]/);
-        const carIndex = match ? parseInt(match[1]) : 0;
+
+        if (match) {
+          carIndex = parseInt(match[1]);
+        } else if (file.fieldname === 'cars') {
+          // If fieldname is exactly 'cars', assign them sequentially to the cars array items
+          carIndex = carsKeyFileIndex++;
+        } else {
+          carIndex = 0; // Default to first car
+        }
 
         if (!carImageMap[carIndex]) {
           carImageMap[carIndex] = [];
@@ -223,42 +248,16 @@ router.post(
         });
       }
 
-      // Upload images and associate them with cars
-      for (let i = 0; i < imageFiles.length; i++) {
-        const file = imageFiles[i];
-        const metadata = carImageMetadata[i] || {};
-        const carIndex = metadata.carIndex !== undefined ? metadata.carIndex : 0;
-
-        if (!carImageMap[carIndex]) {
-          carImageMap[carIndex] = [];
-        }
-
-        const fileType = getFileType(file.mimetype);
-        const imageUrl = await uploadMediaToFirebase(
-          file.buffer,
-          file.originalname,
-          `carRental/cars/${carIndex}`,
-          file.mimetype
-        );
-
-        carImageMap[carIndex].push({
-          url: imageUrl,
-          type: fileType,
-          tagService: 'Car Image',
-          description: '',
-          filename: file.originalname,
-          mimetype: file.mimetype,
+      // Assign media to cars from carImageMap
+      if (Array.isArray(payload.cars)) {
+        payload.cars.forEach((car, index) => {
+          if (carImageMap[index] && carImageMap[index].length > 0) {
+            car.media = [...(car.media || []), ...carImageMap[index]];
+          } else if (!car.media) {
+            car.media = [];
+          }
         });
       }
-
-      // Assign media to cars
-      payload.cars.forEach((car, index) => {
-        if (carImageMap[index] && carImageMap[index].length > 0) {
-          car.media = [...(car.media || []), ...carImageMap[index]];
-        } else if (!car.media) {
-          car.media = [];
-        }
-      });
 
       const timestamp = admin.firestore.FieldValue.serverTimestamp();
       const docRef = await carRentalCollection.add({
