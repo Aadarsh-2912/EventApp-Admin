@@ -88,6 +88,16 @@ try {
     console.error('[Error] Failed to load Vendor Portal routes:', err.message);
 }
 
+// --- 4. ADMIN APIS ---
+// Mounted at: /api/admin
+try {
+    const adminVendorRoutes = require('./admin/routes/vendorRoutes');
+    app.use('/api/admin/vendors', adminVendorRoutes);
+    console.log('[Service] Admin routes loaded at /api/admin');
+} catch (err) {
+    console.error('[Error] Failed to load Admin routes:', err.message);
+}
+
 // Basic health check
 app.get('/health', (req, res) => {
     res.json({

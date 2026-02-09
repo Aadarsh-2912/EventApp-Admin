@@ -2691,6 +2691,47 @@
                 ]
             },
             "event": []
+        },
+        {
+            "name": "Admin APIs",
+            "item": [
+                {
+                    "name": "Update Vendor Profile & Status",
+                    "request": {
+                        "method": "PUT",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Elite Events Admin Updated\",\n    \"service_status\": true,\n    \"is_onboarded\": true\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/admin/vendors/:vendorId",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "vendors",
+                                ":vendorId"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "vendorId",
+                                    "value": "ENTER_VENDOR_UID_HERE"
+                                }
+                            ]
+                        },
+                        "description": "Administrative API to update any vendor field, including the restricted `service_status`. NOTE: `phoneNumber` is immutable and cannot be changed here."
+                    },
+                    "response": []
+                }
+            ]
         }
     ],
     "variable": [
