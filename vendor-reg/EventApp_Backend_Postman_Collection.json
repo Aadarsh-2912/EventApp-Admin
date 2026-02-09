@@ -234,6 +234,68 @@
                     "response": []
                 },
                 {
+                    "name": "Get Predefined Banks",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/portal/vendor/profile/bank/predefined",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "portal",
+                                "vendor",
+                                "profile",
+                                "bank",
+                                "predefined"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Update Bank Details",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"accountHolderName\": \"John Doe\",\n    \"accountNumber\": \"1234567890\",\n    \"bankName\": \"HDFC\",\n    \"branch\": \"Main Branch, City\",\n    \"ifscCode\": \"HDFC0001234\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/portal/vendor/profile/bank",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "portal",
+                                "vendor",
+                                "profile",
+                                "bank"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
                     "name": "Logout Vendor",
                     "request": {
                         "method": "POST",

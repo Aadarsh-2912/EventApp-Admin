@@ -1,7 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const multer = require('multer');
-const { getVendorProfile, updateVendorProfile, updateProfileImage } = require('../controllers/vendorController');
+const {
+    getVendorProfile,
+    updateVendorProfile,
+    updateProfileImage,
+    getPredefinedBanks,
+    updateBankDetails,
+    logoutVendor
+} = require('../controllers/vendorController');
 const authMiddleware = require('../middlewares/authMiddleware');
 
 const upload = multer({
@@ -12,7 +19,7 @@ const upload = multer({
 // Protect all routes
 router.use(authMiddleware);
 
-// GET /api/vendor/profile - Get logged-in vendor's details
+// GET /api/portal/vendor/profile - Get logged-in vendor's details
 router.get('/profile', getVendorProfile);
 
 // PUT /api/portal/vendor/profile - Update logged-in vendor's details
@@ -21,7 +28,13 @@ router.put('/profile', updateVendorProfile);
 // PATCH /api/portal/vendor/profile/image - Update profile image
 router.patch('/profile/image', upload.single('profile_img'), updateProfileImage);
 
+// GET /api/portal/vendor/profile/bank/predefined - Get list of supported banks
+router.get('/profile/bank/predefined', getPredefinedBanks);
+
+// PATCH /api/portal/vendor/profile/bank - Update bank details
+router.patch('/profile/bank', updateBankDetails);
+
 // POST /api/portal/vendor/logout - Logout current vendor
-router.post('/logout', require('../controllers/vendorController').logoutVendor);
+router.post('/logout', logoutVendor);
 
 module.exports = router;

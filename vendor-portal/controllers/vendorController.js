@@ -5,6 +5,18 @@ const admin = getAdmin();
 const bucket = admin.storage().bucket();
 const vendorsCollection = db.collection('vendors');
 
+const PREDEFINED_BANKS = [
+    { id: 'sbi', name: 'State bank' },
+    { id: 'hdfc', name: 'HDFC' },
+    { id: 'pnb', name: 'PNB' },
+    { id: 'idbi', name: 'IDBI' },
+    { id: 'union', name: 'Union Bank' },
+    { id: 'axis', name: 'Axis Bank' },
+    { id: 'yes', name: 'Yes Bank' },
+    { id: 'icici', name: 'ICICI' },
+    { id: 'bob', name: 'Bank of Baroda' }
+];
+
 const getVendorProfile = async (req, res) => {
     try {
         const { uid } = req.user;
@@ -53,7 +65,7 @@ const updateVendorProfile = async (req, res) => {
         const updates = req.body;
 
         // Prevent updating critical fields that shouldn't be changed directly or require special handling
-        const forbiddenUpdates = ['vendorId', 'authUid', 'createdAt', 'role', 'service', 'phoneNumber', 'whatsappNumber', 'service_status', 'profile_img']; // Service usually changed via admin or specific flow
+        const forbiddenUpdates = ['vendorId', 'authUid', 'createdAt', 'role', 'service', 'phoneNumber', 'whatsappNumber', 'service_status', 'profile_img', 'bank_details']; // Service usually changed via admin or specific flow
 
         const cleanUpdates = Object.keys(updates)
             .filter(key => !forbiddenUpdates.includes(key) && updates[key] !== undefined)
@@ -176,9 +188,69 @@ const logoutVendor = async (req, res) => {
     }
 };
 
+
+const getPredefinedBanks = async (req, res) => {
+    res.json({
+        status: 'success',
+        data: PREDEFINED_BANKS
+    });
+};
+
+
+const updateBankDetails = async (req, res) => {
+    try {
+        const { uid } = req.user;
+        const { accountHolderName, accountNumber, bankName, branch, ifscCode } = req.body;
+
+        // Validation
+        const requiredFields = ['accountHolderName', 'accountNumber', 'bankName', 'branch', 'ifscCode'];
+        const missingFields = requiredFields.filter(field => !req.body[field]);
+
+        if (missingFields.length > 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: `Missing required fields: ${missingFields.join(', ')}`
+            });
+        }
+
+        const bankDetails = {
+            accountHolderName,
+            accountNumber,
+            bankName,
+            branch,
+            ifscCode,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        };
+
+        await vendorsCollection.doc(uid).update({
+            bank_details: bankDetails,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        res.json({
+            status: 'success',
+            message: 'Bank details updated successfully',
+            data: {
+                bank_details: bankDetails
+            }
+        });
+
+    } catch (error) {
+        console.error('Error updating vendor bank details:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to update bank details',
+            error: error.message
+        });
+    }
+};
+
+
 module.exports = {
     getVendorProfile,
     updateVendorProfile,
     updateProfileImage,
-    logoutVendor
+    logoutVendor,
+    getPredefinedBanks,
+    updateBankDetails
 };

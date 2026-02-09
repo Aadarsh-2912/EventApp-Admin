@@ -165,8 +165,127 @@ const getVendorBookedDates = async (req, res) => {
     }
 };
 
+
+const getUpcomingBookings = async (req, res) => {
+    try {
+        const { uid } = req.user;
+        const now = new Date();
+        now.setHours(0, 0, 0, 0); // Start of today
+
+        const snapshot = await bookingsCollection
+            .where('vendorId', '==', uid)
+            .get();
+
+        if (snapshot.empty) {
+            return res.json({
+                status: 'success',
+                data: [],
+                message: 'No upcoming bookings found.'
+            });
+        }
+
+        const bookings = snapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt,
+                date: data.date?.toDate ? data.date.toDate().toISOString() : data.date,
+            };
+        });
+
+        const upcoming = bookings.filter(b => {
+            if (!b.date) return false;
+            const eventDate = new Date(b.date);
+            return eventDate >= now;
+        });
+
+        // Sort upcoming by date ascending (soonest first)
+        upcoming.sort((a, b) => {
+            const dateA = a.date ? new Date(a.date) : 0;
+            const dateB = b.date ? new Date(b.date) : 0;
+            return dateA - dateB;
+        });
+
+        res.json({
+            status: 'success',
+            count: upcoming.length,
+            data: upcoming
+        });
+
+    } catch (error) {
+        console.error('Error fetching upcoming bookings:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to fetch upcoming bookings',
+            error: error.message
+        });
+    }
+};
+
+
+const getBookingHistory = async (req, res) => {
+    try {
+        const { uid } = req.user;
+        const now = new Date();
+        now.setHours(0, 0, 0, 0); // Start of today
+
+        const snapshot = await bookingsCollection
+            .where('vendorId', '==', uid)
+            .get();
+
+        if (snapshot.empty) {
+            return res.json({
+                status: 'success',
+                data: [],
+                message: 'No booking history found.'
+            });
+        }
+
+        const bookings = snapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt,
+                date: data.date?.toDate ? data.date.toDate().toISOString() : data.date,
+            };
+        });
+
+        const history = bookings.filter(b => {
+            if (!b.date) return false;
+            const eventDate = new Date(b.date);
+            return eventDate < now;
+        });
+
+        // Sort history by date descending (most recent past first)
+        history.sort((a, b) => {
+            const dateA = a.date ? new Date(a.date) : 0;
+            const dateB = b.date ? new Date(b.date) : 0;
+            return dateB - dateA;
+        });
+
+        res.json({
+            status: 'success',
+            count: history.length,
+            data: history
+        });
+
+    } catch (error) {
+        console.error('Error fetching booking history:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to fetch booking history',
+            error: error.message
+        });
+    }
+};
+
+
 module.exports = {
     getVendorBookings,
     getBookingDetails,
-    getVendorBookedDates
+    getVendorBookedDates,
+    getUpcomingBookings,
+    getBookingHistory
 };
