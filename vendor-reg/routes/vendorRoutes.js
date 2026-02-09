@@ -236,6 +236,7 @@ router.post('/signup/verify', async (req, res) => {
       phoneVerified: true,
       service: null,
       is_onboarded: false,
+      service_status: false,
       updatedAt: timestamp,
       createdAt: vendorData.createdAt || timestamp
     });
@@ -405,7 +406,8 @@ router.post('/login/verify', async (req, res) => {
           phoneNumber: vendorData.phoneNumber,
           phoneVerified: true,
           service: vendorData.service || null,
-          is_onboarded: vendorData.is_onboarded || false
+          is_onboarded: vendorData.is_onboarded || false,
+          service_status: vendorData.service_status || false
         }
       }
     });
@@ -567,6 +569,7 @@ router.post('/', async (req, res) => {
       gender: vendorData.gender || null,
       service: vendorData.service || null,
       is_onboarded: vendorData.is_onboarded || false,
+      service_status: vendorData.service_status || false,
       createdAt: timestamp,
       updatedAt: timestamp,
     });

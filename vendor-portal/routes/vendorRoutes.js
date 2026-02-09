@@ -9,7 +9,10 @@ router.use(authMiddleware);
 // GET /api/vendor/profile - Get logged-in vendor's details
 router.get('/profile', getVendorProfile);
 
-// PUT /api/vendor/profile - Update logged-in vendor's details
+// PUT /api/portal/vendor/profile - Update logged-in vendor's details
 router.put('/profile', updateVendorProfile);
+
+// POST /api/portal/vendor/logout - Logout current vendor
+router.post('/logout', require('../controllers/vendorController').logoutVendor);
 
 module.exports = router;

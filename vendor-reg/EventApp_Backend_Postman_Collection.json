@@ -129,7 +129,7 @@
                                 "verify"
                             ]
                         },
-                        "description": "Verifies the Firebase ID Token (obtained after client-side SMS verification) and logs the vendor in. \n\n**Response**: Includes `new_user: false` in the data object."
+                        "description": "Verifies the Firebase ID Token (obtained after client-side SMS verification) and logs the vendor in. \n\n**Response**: Includes `new_user: false` and `service_status` in the data object."
                     },
                     "response": []
                 }
@@ -142,7 +142,12 @@
                     "name": "Get Vendor Profile",
                     "request": {
                         "method": "GET",
-                        "header": [],
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            }
+                        ],
                         "url": {
                             "raw": "{{baseUrl}}/api/portal/vendor/profile",
                             "host": [
@@ -162,10 +167,15 @@
                     "name": "Update Vendor Profile",
                     "request": {
                         "method": "PUT",
-                        "header": [],
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            }
+                        ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"name\": \"Updated Vendor Name\",\n    \"businessName\": \"Updated Business Name\",\n    \"dateOfBirth\": \"1990-01-01\",\n    \"gender\": \"Male\"\n}",
+                            "raw": "{\n    \"name\": \"Updated Vendor Name\",\n    \"businessName\": \"Elite Events & Catering\",\n    \"email\": \"vendor@example.com\",\n    \"dateOfBirth\": \"1990-01-01\",\n    \"gender\": \"Male\",\n    \"businessAddress\": {\n        \"address\": \"456 Updated St, Hyderabad\",\n        \"location\": {\n            \"coordinates\": [78.4867, 17.3850]\n        }\n    }\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -182,6 +192,31 @@
                                 "portal",
                                 "vendor",
                                 "profile"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Logout Vendor",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/portal/vendor/logout",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "portal",
+                                "vendor",
+                                "logout"
                             ]
                         }
                     },

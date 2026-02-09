@@ -46,7 +46,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"businessName\": \"Elite Events & Catering\",\n    \"contactPerson\": \"John Doe\",\n    \"phone\": \"+1234567890\",\n    \"alternatePhone\": \"+0987654321\",\n    \"address\": \"123 Luxury Lane, Beverly Hills, CA\",\n    \"bio\": \"Premium event planning and catering services.\"\n}",
+                            "raw": "{\n    \"name\": \"Elite Events & Catering\",\n    \"businessName\": \"Elite Events & Catering\",\n    \"email\": \"vendor@example.com\",\n    \"dateOfBirth\": \"1990-01-01\",\n    \"gender\": \"Male\",\n    \"businessAddress\": {\n        \"address\": \"123 Luxury Lane, Beverly Hills, CA\",\n        \"location\": {\n            \"coordinates\": [78.4867, 17.3850]\n        }\n    }\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -63,6 +63,31 @@
                                 "portal",
                                 "vendor",
                                 "profile"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Logout",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/portal/vendor/logout",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "portal",
+                                "vendor",
+                                "logout"
                             ]
                         }
                     },
