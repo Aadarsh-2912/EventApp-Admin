@@ -246,6 +246,7 @@ router.post('/signup/verify', async (req, res) => {
       message: 'Vendor registered successfully',
       data: {
         vendorId: uid,
+        new_user: true,
         email: vendorData.email,
         phoneNumber: phone_number,
         phoneVerified: true
@@ -393,6 +394,7 @@ router.post('/login/verify', async (req, res) => {
       status: 'success',
       message: 'Login successful',
       data: {
+        new_user: false,
         vendor: {
           vendorId: uid,
           name: vendorData.name,
@@ -568,6 +570,7 @@ router.post('/', async (req, res) => {
       message: 'Vendor registered successfully',
       data: {
         vendorId: userRecord.uid,
+        new_user: true,
         ...vendorData,
       }
     });

@@ -116,12 +116,19 @@ const createOffer = async (req, res) => {
 const getVendorOffers = async (req, res) => {
     try {
         const { uid } = req.user;
-        const snapshot = await offersCollection.where('vendorId', '==', uid).orderBy('createdAt', 'desc').get();
+        const snapshot = await offersCollection.where('vendorId', '==', uid).get();
 
         const offers = snapshot.docs.map(doc => ({
             id: doc.id,
             ...doc.data()
         }));
+
+        // Sort in-memory to avoid requiring a composite index
+        offers.sort((a, b) => {
+            const dateA = a.createdAt ? new Date(a.createdAt) : 0;
+            const dateB = b.createdAt ? new Date(b.createdAt) : 0;
+            return dateB - dateA;
+        });
 
         res.json({
             status: 'success',

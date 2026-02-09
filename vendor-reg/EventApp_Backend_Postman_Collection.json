@@ -67,7 +67,7 @@
                                 "verify"
                             ]
                         },
-                        "description": "Step 2: After the user verifies the SMS on their phone, the app gets an `idToken` from Firebase. Send that token and the `tempSignupId` here to complete registration."
+                        "description": "Step 2: After the user verifies the SMS on their phone, the app gets an `idToken` from Firebase. Send that token and the `tempSignupId` here to complete registration. \n\n**Response**: Includes `new_user: true` in the data object."
                     },
                     "response": []
                 },
@@ -129,7 +129,7 @@
                                 "verify"
                             ]
                         },
-                        "description": "Verifies the Firebase ID Token (obtained after client-side SMS verification) and logs the vendor in."
+                        "description": "Verifies the Firebase ID Token (obtained after client-side SMS verification) and logs the vendor in. \n\n**Response**: Includes `new_user: false` in the data object."
                     },
                     "response": []
                 }

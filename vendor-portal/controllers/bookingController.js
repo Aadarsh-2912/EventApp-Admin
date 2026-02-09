@@ -7,10 +7,8 @@ const getVendorBookings = async (req, res) => {
     try {
         const { uid } = req.user; // Vendor's UID from auth token
 
-        // Assuming the bookings collection has a 'vendorId' field
         const snapshot = await bookingsCollection
             .where('vendorId', '==', uid)
-            .orderBy('createdAt', 'desc') // Optional: order by date
             .get();
 
         if (snapshot.empty) {
@@ -21,13 +19,23 @@ const getVendorBookings = async (req, res) => {
             });
         }
 
-        const bookings = snapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data(),
-            // Format timestamps if needed
-            createdAt: doc.data().createdAt?.toDate ? doc.data().createdAt.toDate().toISOString() : doc.data().createdAt,
-            date: doc.data().date?.toDate ? doc.data().date.toDate().toISOString() : doc.data().date,
-        }));
+        const bookings = snapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                // Format timestamps if needed
+                createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt,
+                date: data.date?.toDate ? data.date.toDate().toISOString() : data.date,
+            };
+        });
+
+        // Sort in-memory to avoid requiring a composite index
+        bookings.sort((a, b) => {
+            const dateA = a.createdAt ? new Date(a.createdAt) : 0;
+            const dateB = b.createdAt ? new Date(b.createdAt) : 0;
+            return dateB - dateA;
+        });
 
         res.json({
             status: 'success',

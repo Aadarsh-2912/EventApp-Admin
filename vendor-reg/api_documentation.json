@@ -51,7 +51,8 @@
                         "vendorId": "firebase_uid_123",
                         "email": "john@example.com",
                         "phoneNumber": "+1234567890",
-                        "phoneVerified": true
+                        "phoneVerified": true,
+                        "new_user": true
                     }
                 }
             },
@@ -80,6 +81,7 @@
                     "status": "success",
                     "message": "Login successful",
                     "data": {
+                        "new_user": false,
                         "vendor": {
                             "vendorId": "firebase_uid_123",
                             "name": "John Doe",
