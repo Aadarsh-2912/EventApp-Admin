@@ -226,10 +226,11 @@ router.post('/signup/verify', async (req, res) => {
     // 4. Save to Firestore vendors collection
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 
-    // Ensure whatsappNumber is a boolean
-    if (vendorData.whatsappNumber !== undefined) {
-      vendorData.whatsappNumber = Boolean(vendorData.whatsappNumber);
-    }
+    // Set whatsappNumber: use provided value (formatted) or default to phone number
+    const verifiedPhone = formatPhoneNumber(phone_number);
+    vendorData.whatsappNumber = (vendorData.whatsappNumber && typeof vendorData.whatsappNumber === 'string')
+      ? formatPhoneNumber(vendorData.whatsappNumber)
+      : verifiedPhone;
 
     await vendorsCollection.doc(uid).set({
       ...vendorData,
@@ -558,10 +559,10 @@ router.post('/', async (req, res) => {
     // const { password, ...vendorData } = payload;
     const vendorData = payload;
 
-    // Ensure whatsappNumber is a boolean
-    if (vendorData.whatsappNumber !== undefined) {
-      vendorData.whatsappNumber = Boolean(vendorData.whatsappNumber);
-    }
+    // Set whatsappNumber: use provided value (formatted) or default to phone number
+    vendorData.whatsappNumber = (vendorData.whatsappNumber && typeof vendorData.whatsappNumber === 'string')
+      ? formatPhoneNumber(vendorData.whatsappNumber)
+      : formatPhoneNumber(vendorData.phoneNumber);
 
     const timestamp = admin.firestore.FieldValue.serverTimestamp();
 

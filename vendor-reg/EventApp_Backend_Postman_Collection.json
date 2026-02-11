@@ -16,7 +16,7 @@
                         "header": [],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"name\": \"Test Vendor\",\n  \"businessName\": \"Test Business\",\n  \"email\": \"testvendor@example.com\",\n  \"phoneNumber\": \"+919883866948\",\n  \"dateOfBirth\": null,\n  \"gender\": null,\n  \"termsAndConditions\": true,\n  \"whatsappNumber\": true,\n  \"businessAddress\": {\n    \"address\": \"123 Vendor St\",\n    \"location\": {\n      \"coordinates\": [78.4867, 17.3850]\n    }\n  }\n}",
+                            "raw": "{\n  \"name\": \"Test Vendor\",\n  \"businessName\": \"Test Business\",\n  \"email\": \"testvendor@example.com\",\n  \"phoneNumber\": \"+919883866948\",\n  \"dateOfBirth\": null,\n  \"gender\": null,\n  \"termsAndConditions\": true,\n  \"whatsappNumber\": \"+919883866948\",\n  \"businessAddress\": {\n    \"address\": \"123 Vendor St\",\n    \"location\": {\n      \"coordinates\": [78.4867, 17.3850]\n    }\n  }\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"

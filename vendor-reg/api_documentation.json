@@ -24,7 +24,7 @@
                     "email": "john@example.com",
                     "phoneNumber": "+1234567890",
                     "termsAndConditions": true,
-                    "whatsappNumber": true
+                    "whatsappNumber": "+1234567890"
                 },
                 "success_response": {
                     "status": "success",
