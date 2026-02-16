@@ -185,7 +185,7 @@
                     "response": []
                 },
                 {
-                    "name": "Get Upcoming Bookings",
+                    "name": "Get Upcoming Vendor Bookings",
                     "request": {
                         "method": "GET",
                         "header": [
@@ -204,87 +204,6 @@
                                 "portal",
                                 "bookings",
                                 "upcoming"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Get Booking History",
-                    "request": {
-                        "method": "GET",
-                        "header": [
-                            {
-                                "key": "Authorization",
-                                "value": "Bearer {{idToken}}"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/portal/bookings/history",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "portal",
-                                "bookings",
-                                "history"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Get Booked Dates",
-                    "request": {
-                        "method": "GET",
-                        "header": [
-                            {
-                                "key": "Authorization",
-                                "value": "Bearer {{idToken}}"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/portal/bookings/booked-dates",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "portal",
-                                "bookings",
-                                "booked-dates"
-                            ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Get Booking Details",
-                    "request": {
-                        "method": "GET",
-                        "header": [
-                            {
-                                "key": "Authorization",
-                                "value": "Bearer {{idToken}}"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{baseUrl}}/api/portal/bookings/:id",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "portal",
-                                "bookings",
-                                ":id"
-                            ],
-                            "variable": [
-                                {
-                                    "key": "id",
-                                    "value": "BOOKING_ID"
-                                }
                             ]
                         }
                     },

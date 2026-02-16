@@ -12,7 +12,4 @@ router.post('/', bookingController.createBooking);
 // Route to confirm payment for a booking
 router.post('/:bookingId/confirm-payment', bookingController.confirmPayment);
 
-// Route to get booking details
-router.get('/:bookingId', bookingController.getBooking);
-
 module.exports = router;

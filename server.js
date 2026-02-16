@@ -103,6 +103,7 @@ app.get('/health', (req, res) => {
     res.json({
         status: 'OK',
         message: 'Unified EventApp Backend is healthy',
+        version: 'v2-with-logging',
         timestamp: new Date().toISOString()
     });
 });
@@ -113,6 +114,30 @@ app.get('/', (req, res) => {
         message: 'Welcome to EventApp Unified API',
         services: ['/api/reg', '/api/user', '/api/portal']
     });
+});
+
+// DEBUG: Check database state
+app.get('/debug/last-bookings', async (req, res) => {
+    try {
+        const admin = require('firebase-admin');
+        const db = admin.firestore();
+        const snapshot = await db.collection('bookings')
+            .orderBy('createdAt', 'desc')
+            .limit(5)
+            .get();
+
+        const bookings = snapshot.docs.map(doc => ({
+            id: doc.id,
+            vendorId: doc.data().vendorId,
+            vendorIds: doc.data().vendorIds,
+            userId: doc.data().userId,
+            createdAt: doc.data().createdAt
+        }));
+
+        res.json({ count: bookings.length, bookings });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 });
 
 // Start Server

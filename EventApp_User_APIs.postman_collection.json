@@ -508,30 +508,6 @@
                     }
                 },
                 {
-                    "name": "Get Booking Details",
-                    "request": {
-                        "method": "GET",
-                        "url": {
-                            "raw": "{{baseUrl}}/api/user/bookings/:id",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "user",
-                                "bookings",
-                                ":id"
-                            ],
-                            "variable": [
-                                {
-                                    "key": "id",
-                                    "value": "BOOKING_ID"
-                                }
-                            ]
-                        }
-                    }
-                },
-                {
                     "name": "Confirm Payment",
                     "request": {
                         "method": "POST",
