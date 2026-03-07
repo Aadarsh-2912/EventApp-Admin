@@ -25,14 +25,13 @@
                         "method": "GET",
                         "header": [],
                         "url": {
-                            "raw": "{{baseUrl}}/api/user/users/profile",
+                            "raw": "{{baseUrl}}/api/user/profile",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "user",
-                                "users",
                                 "profile"
                             ]
                         }
@@ -57,14 +56,13 @@
                             "raw": "{\n    \"location\": true,\n    \"notification\": true,\n    \"gallery\": false\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/user/users/permissions",
+                            "raw": "{{baseUrl}}/api/user/permissions",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
                                 "user",
-                                "users",
                                 "permissions"
                             ]
                         }
@@ -72,6 +70,9 @@
                 },
                 {
                     "name": "Verification Flow",
+                    "auth": {
+                        "type": "noauth"
+                    },
                     "item": [
                         {
                             "name": "Login",
@@ -88,14 +89,13 @@
                                     "raw": "{\n    \"email\": \"testuser@example.com\",\n    \"password\": \"yourSecretPassword123\"\n}"
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/user/users/login",
+                                    "raw": "{{baseUrl}}/api/user/login",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
                                     "path": [
                                         "api",
                                         "user",
-                                        "users",
                                         "login"
                                     ]
                                 }
@@ -142,14 +142,13 @@
                                     ]
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/user/users/signup/initiate",
+                                    "raw": "{{baseUrl}}/api/user/signup/initiate",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
                                     "path": [
                                         "api",
                                         "user",
-                                        "users",
                                         "signup",
                                         "initiate"
                                     ]
@@ -171,14 +170,13 @@
                                     "raw": "{\n    \"idToken\": \"{{idToken}}\",\n    \"tempSignupId\": \"PASTE_TEMP_ID_HERE\"\n}"
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/user/users/signup/verify",
+                                    "raw": "{{baseUrl}}/api/user/signup/verify",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
                                     "path": [
                                         "api",
                                         "user",
-                                        "users",
                                         "signup",
                                         "verify"
                                     ]

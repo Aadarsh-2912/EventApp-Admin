@@ -112,6 +112,40 @@ const createBooking = async (req, res) => {
     }
 };
 
+const confirmPayment = async (req, res) => {
+    try {
+        const db = getFirestore();
+        const { bookingId } = req.params;
+        const { paymentDetails } = req.body;
+
+        if (!bookingId) {
+            return res.status(400).json({ error: 'Missing bookingId' });
+        }
+
+        const bookingRef = db.collection('bookings').doc(bookingId);
+        const bookingDoc = await bookingRef.get();
+
+        if (!bookingDoc.exists) {
+            return res.status(404).json({ error: 'Booking not found' });
+        }
+
+        await bookingRef.update({
+            paymentStatus: 'success',
+            paymentDetails: paymentDetails || null,
+            status: 'confirmed',
+            updatedAt: new Date().toISOString()
+        });
+
+        res.json({
+            status: 'success',
+            message: 'Payment confirmed and booking updated'
+        });
+    } catch (error) {
+        console.error('Error in confirmPayment:', error);
+        res.status(500).json({ error: 'Internal server error', details: error.message });
+    }
+};
+
 module.exports = {
     createBooking,
     confirmPayment

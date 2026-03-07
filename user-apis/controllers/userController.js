@@ -124,6 +124,11 @@ const signupInitiate = async (req, res) => {
             password, // Stored temporarily to be set in Firebase Auth upon verification
             profileImage: profileImageUrl,
             role: 'user',
+            permissions: {
+                location: false,
+                notification: false,
+                gallery: false
+            },
             expiresAt: new Date(Date.now() + 30 * 60 * 1000), // 30 minutes
             createdAt: new Date()
         });
@@ -196,11 +201,6 @@ const signupVerify = async (req, res) => {
         const finalUserData = {
             ...userData,
             authUid: uid,
-            permissions: {
-                location: false,
-                notification: false,
-                gallery: false
-            },
             createdAt: new Date(),
             updatedAt: new Date(),
             phoneVerified: true

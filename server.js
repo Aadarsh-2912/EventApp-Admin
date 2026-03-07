@@ -35,17 +35,14 @@ try {
 
 // --- 2. USER/CUSTOMER APIS (formerly user-apis) ---
 // Mounted at: /api/user
-try {
-    const userUserRoutes = require('./user-apis/routes/userRoutes');
-    const userBookingRoutes = require('./user-apis/routes/bookingRoutes');
-    const userVendorRoutes = require('./user-apis/routes/vendorRoutes');
-    app.use('/api/user/users', userUserRoutes);
-    app.use('/api/user/bookings', userBookingRoutes);
-    app.use('/api/user/vendors', userVendorRoutes);
-    console.log('[Service] User API routes loaded at /api/user');
-} catch (err) {
-    console.error('[Error] Failed to load User API routes:', err.message);
-}
+const userUserRoutes = require('./user-apis/routes/userRoutes');
+const userBookingRoutes = require('./user-apis/routes/bookingRoutes');
+const userVendorRoutes = require('./user-apis/routes/vendorRoutes');
+
+console.log('Mounting User API routes...');
+app.use('/api/user', userUserRoutes);
+app.use('/api/user/bookings', userBookingRoutes);
+app.use('/api/user/vendors', userVendorRoutes);
 
 // --- 3. VENDOR PORTAL APIS (formerly vendor-portal) ---
 // Mounted at: /api/portal
