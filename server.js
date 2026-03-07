@@ -39,8 +39,10 @@ try {
     const userUserRoutes = require('./user-apis/routes/userRoutes');
     const userBookingRoutes = require('./user-apis/routes/bookingRoutes');
     const userVendorRoutes = require('./user-apis/routes/vendorRoutes');
+    const userAuthRoutes = require('./user-apis/routes/authRoutes');
 
     app.use('/api/user/users', userUserRoutes);
+    app.use('/api/user/auth', userAuthRoutes);
     app.use('/api/user/bookings', userBookingRoutes);
     app.use('/api/user/vendors', userVendorRoutes);
     console.log('[Service] User API routes loaded at /api/user');

@@ -93,6 +93,237 @@
                             ]
                         }
                     }
+                },
+                {
+                    "name": "Update Permissions",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"location\": true,\n    \"notification\": true,\n    \"gallery\": false\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/users/permissions",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "users",
+                                "permissions"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Auth Utility",
+                    "item": [
+                        {
+                            "name": "Verify Token",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"idToken\": \"{{idToken}}\"\n}"
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/user/auth/verify-token",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "user",
+                                        "auth",
+                                        "verify-token"
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "name": "Get Me (Profile Utility)",
+                            "request": {
+                                "method": "GET",
+                                "header": [],
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/user/auth/me",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "user",
+                                        "auth",
+                                        "me"
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Verification Flow",
+                    "item": [
+                        {
+                            "name": "Signup Initiate",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "body": {
+                                    "mode": "formdata",
+                                    "formdata": [
+                                        {
+                                            "key": "email",
+                                            "value": "testuser@example.com",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "name",
+                                            "value": "Test User",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "phoneNumber",
+                                            "value": "+919876543210",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "dateOfBirth",
+                                            "value": "1995-01-01",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "password",
+                                            "value": "yourSecretPassword123",
+                                            "type": "text"
+                                        },
+                                        {
+                                            "key": "profileImage",
+                                            "type": "file",
+                                            "src": ""
+                                        }
+                                    ]
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/user/users/signup/initiate",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "user",
+                                        "users",
+                                        "signup",
+                                        "initiate"
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "name": "Signup Verify",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"idToken\": \"{{idToken}}\",\n    \"tempSignupId\": \"PASTE_TEMP_ID_HERE\"\n}"
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/user/users/signup/verify",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "user",
+                                        "users",
+                                        "signup",
+                                        "verify"
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "name": "Login Initiate",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"phoneNumber\": \"+919876543210\"\n}"
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/user/users/login/initiate",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "user",
+                                        "users",
+                                        "login",
+                                        "initiate"
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "name": "Login Verify",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"idToken\": \"{{idToken}}\"\n}"
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/user/users/login/verify",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "user",
+                                        "users",
+                                        "login",
+                                        "verify"
+                                    ]
+                                }
+                            }
+                        }
+                    ]
                 }
             ]
         },
