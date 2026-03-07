@@ -29,7 +29,6 @@ app.get('/health', (req, res) => {
 // API Routes
 // API Routes
 app.use('/api/users', userRoutes);
-app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/bookings', require('./routes/bookingRoutes'));
 app.use('/api/vendors', require('./routes/vendorRoutes'));
 

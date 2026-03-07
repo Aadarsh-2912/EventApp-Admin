@@ -11,15 +11,10 @@ const upload = multer({
     limits: { fileSize: 5 * 1024 * 1024 } // 5MB limit
 });
 
-// Auth Routes (Legacy/Simple)
-router.post('/signup', userController.signup);
-router.post('/signin', userController.signin);
-
 // Auth Routes (Vendor-Pattern/Two-Step)
 router.post('/signup/initiate', upload.single('profileImage'), userController.signupInitiate);
 router.post('/signup/verify', userController.signupVerify);
-router.post('/login/initiate', userController.loginInitiate);
-router.post('/login/verify', userController.loginVerify);
+router.post('/login', userController.login);
 
 // Get user profile (Protected)
 router.get('/profile', authMiddleware, userController.getUserProfile);
