@@ -6,10 +6,16 @@ const authMiddleware = require('../middlewares/authMiddleware');
 // Protect all booking routes
 router.use(authMiddleware);
 
-// Route to create a new booking (full payload)
+// Route to create a new booking (Universal: Single, Multi, or Append)
 router.post('/', bookingController.createBooking);
 
-// Route to confirm payment for a booking
-router.post('/:bookingId/confirm-payment', bookingController.confirmPayment);
+// Route to fetch bookings by group ID
+router.get('/group/:groupId', bookingController.getBookingsByGroup);
+
+// Route to initiate booking and get summary (pre-payment)
+router.post('/initiate', bookingController.initiateBooking);
+
+// Universal route to confirm payment (Group or Individual via body)
+router.post('/confirm-payment', bookingController.confirmPayment);
 
 module.exports = router;

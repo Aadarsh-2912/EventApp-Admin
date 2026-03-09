@@ -286,7 +286,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Venue\",\n    \"services\": [\"v1\"],\n    \"serviceDetails\": {\n        \"v1\": { \"vendorId\": \"v1\", \"name\": \"Royal Venue\", \"type\": \"Venue\", \"totalAmount\": 50000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\",\n    \"guestCount\": 200\n}"
+                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": true,\n    \"services\": [\"Venue\"],\n    \"venueDetails\": {\n        \"vendorId\": \"venue_uuid_ruhana_123\",\n        \"businessName\": \"Ruhana Celebrations\",\n        \"eventType\": \"Wedding\",\n        \"guestCount\": 350,\n        \"basePrice\": 80000,\n        \"selectedAddOns\": [\n            { \"name\": \"Themed stage decoration\", \"price\": 12000 },\n            { \"name\": \"Miscellaneous services\", \"price\": 4000 }\n        ],\n        \"totalAmount\": 96000,\n        \"specialRequests\": \"Needs additional lighting near the entrance.\"\n    }\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/user/bookings",
@@ -313,61 +313,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Catering\",\n    \"services\": [\"c1\"],\n    \"serviceDetails\": {\n        \"c1\": { \"vendorId\": \"c1\", \"name\": \"Gourmet Eats\", \"type\": \"Catering\", \"totalAmount\": 20000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\",\n    \"guestCount\": 100\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/user/bookings",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "user",
-                                "bookings"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Create Booking - Photography",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Photography\",\n    \"services\": [\"p1\"],\n    \"serviceDetails\": {\n        \"p1\": { \"vendorId\": \"p1\", \"name\": \"Lens Magic\", \"type\": \"Photography\", \"totalAmount\": 15000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/user/bookings",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "user",
-                                "bookings"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Create Booking - Makeup Artist",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Makeup Artist\",\n    \"services\": [\"m1\"],\n    \"serviceDetails\": {\n        \"m1\": { \"vendorId\": \"m1\", \"name\": \"Bridal Glow\", \"type\": \"Makeup Artist\", \"totalAmount\": 10000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
+                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": true,\n    \"services\": [\"Catering\"],\n    \"cateringDetails\": {\n        \"vendorId\": \"catering_uuid_alsafa_123\",\n        \"businessName\": \"Al safa Catering\",\n        \"menuOption\": \"Mixed\",\n        \"selectedDishes\": [\n            { \"dishName\": \"Paneer Tikka\", \"category\": \"Starters\", \"price\": 99 },\n            { \"dishName\": \"Biryani\", \"category\": \"Main Course\", \"price\": 99 },\n            { \"dishName\": \"Ice Cream\", \"category\": \"Deserts\", \"price\": 99 }\n        ],\n        \"totalItems\": 15,\n        \"guestBuffer\": {\n            \"add50\": true,\n            \"add100\": false\n        },\n        \"deliveryDetails\": {\n            \"venueName\": \"The Grand Orchid\",\n            \"venueAddress\": \"Plot 45, Jubilee Hills, Hyderabad\",\n            \"eventTime\": \"07:00 PM\"\n        },\n        \"totalAmount\": 136000,\n        \"specialRequests\": \"Please ensure the food is spicy.\"\n    }\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/user/bookings",
@@ -394,34 +340,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Florist\",\n    \"services\": [\"f1\"],\n    \"serviceDetails\": {\n        \"f1\": { \"vendorId\": \"f1\", \"name\": \"Rose Petals\", \"type\": \"Florist\", \"totalAmount\": 5000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
-                        },
-                        "url": {
-                            "raw": "{{baseUrl}}/api/user/bookings",
-                            "host": [
-                                "{{baseUrl}}"
-                            ],
-                            "path": [
-                                "api",
-                                "user",
-                                "bookings"
-                            ]
-                        }
-                    }
-                },
-                {
-                    "name": "Create Booking - Decoration",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Decoration\",\n    \"services\": [\"d1\"],\n    \"serviceDetails\": {\n        \"d1\": { \"vendorId\": \"d1\", \"name\": \"Grand Decor\", \"type\": \"Decoration\", \"totalAmount\": 30000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
+                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": true,\n    \"services\": [\"Florist\"],\n    \"floristDetails\": {\n        \"vendorId\": \"florist_uuid_zareen_123\",\n        \"businessName\": \"Zareen Flower Arts\",\n        \"venueName\": \"The Grand Orchid\",\n        \"deliveryAddress\": \"Plot 45, Jubilee Hills, Hyderabad\",\n        \"deliveryTime\": \"10:00 AM\",\n        \"selectedServices\": [\n            { \"serviceName\": \"Mandap Setup\", \"price\": 14000 },\n            { \"serviceName\": \"Car Decoration\", \"price\": 20000 }\n        ],\n        \"totalAmount\": 34000,\n        \"specialRequests\": \"Please use only fresh lilies and white roses.\"\n    }\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/user/bookings",
@@ -448,7 +367,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Music & Entertainment\",\n    \"services\": [\"mus1\"],\n    \"serviceDetails\": {\n        \"mus1\": { \"vendorId\": \"mus1\", \"name\": \"DJ Beats\", \"type\": \"Music & Entertainment\", \"totalAmount\": 15000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
+                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": true,\n    \"services\": [\"Music & Entertainment\"],\n    \"musicEntertainmentDetails\": {\n        \"vendorId\": \"music_uuid_dj_123\",\n        \"businessName\": \"Vibe Masters DJ\",\n        \"selectedServices\": [\n            { \"serviceName\": \"Live Band\", \"price\": 45000 },\n            { \"serviceName\": \"Anchor/MC\", \"price\": 10000 }\n        ],\n        \"venueName\": \"The Grand Orchid\",\n        \"venueAddress\": \"Plot 45, Jubilee Hills, Hyderabad\",\n        \"eventTime\": \"07:00 PM\",\n        \"totalAmount\": 55000,\n        \"specialRequests\": \"Bollywood and Sufi music preferred for the evening.\"\n    }\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/user/bookings",
@@ -464,7 +383,7 @@
                     }
                 },
                 {
-                    "name": "Create Booking - Invitation Cards",
+                    "name": "Create Booking - Invitation Card (Hindu/Sikh/Christian)",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -475,7 +394,34 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Invitation Cards\",\n    \"services\": [\"inv1\"],\n    \"serviceDetails\": {\n        \"inv1\": { \"vendorId\": \"inv1\", \"name\": \"Royal Cards\", \"type\": \"Invitation Cards\", \"totalAmount\": 8000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
+                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": true,\n    \"services\": [\"Invitation Card\"],\n    \"invitationCardDetails\": {\n        \"vendorId\": \"invitation_uuid_standard_456\",\n        \"businessName\": \"New Age Cards\",\n        \"cardSelections\": {\n            \"cardType\": \"With envelope\",\n            \"printingStyle\": \"Foil Stamped\",\n            \"cardMaterial\": \"Matte\",\n            \"deliveryTimeline\": \"13 days\",\n            \"includesRSVP\": false,\n            \"cardCount\": 300,\n            \"cardFor\": \"Bride\"\n        },\n        \"brideDetails\": {\n            \"name\": \"Priya Sharma\",\n            \"fatherName\": \"Rajesh Sharma\",\n            \"motherName\": \"Sunita Sharma\",\n            \"education\": \"MBA\"\n        },\n        \"groomDetails\": {\n            \"name\": \"Rahul Verma\",\n            \"fatherName\": \"Suresh Verma\",\n            \"motherName\": \"Meena Verma\",\n            \"education\": \"MS\"\n        },\n        \"envelopeDetails\": {\n            \"contactNumber\": \"+919988776655\",\n            \"concernPersonOccupation\": \"Business\",\n            \"initials\": \"P \u0026 R\"\n        },\n        \"weddingDetails\": {\n            \"date\": \"2025-11-12\",\n            \"startTime\": \"10:30 AM\",\n            \"endTime\": \"02:30 PM\",\n            \"venueAddress\": \"Golden Leaf Convention Center, Hyderabad\",\n            \"compliments\": \"With best compliments from family and friends\"\n        },\n        \"receptionDetails\": {\n            \"date\": \"2025-11-13\",\n            \"startTime\": \"07:00 PM\",\n            \"endTime\": \"11:30 PM\",\n            \"address\": \"Hotel Taj Tristar, Secunderabad\",\n            \"cardsWithReceptionDetailsCount\": 300\n        },\n        \"deliveryAddress\": \"H.No 12-4, Gachibowli, Hyderabad\",\n        \"totalAmount\": 32000\n    }\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/bookings",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "bookings"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Create Booking - Invitation Card (Muslim)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": true,\n    \"services\": [\"Invitation Card\"],\n    \"invitationCardDetails\": {\n        \"vendorId\": \"invitation_uuid_newage_123\",\n        \"businessName\": \"New Age Cards\",\n        \"cardSelections\": {\n            \"cardType\": \"With envelope\",\n            \"printingStyle\": \"Foil Stamped\",\n            \"cardMaterial\": \"Matte\",\n            \"deliveryTimeline\": \"13 days\",\n            \"includesRSVP\": false,\n            \"cardCount\": 200,\n            \"cardFor\": \"Bride\"\n        },\n        \"brideDetails\": {\n            \"name\": \"Zoya Ahmed\",\n            \"fatherName\": \"Imtiaz Ahmed\",\n            \"motherName\": \"Farida Begum\",\n            \"education\": \"M.Tech\"\n        },\n        \"groomDetails\": {\n            \"name\": \"Adnan Khan\",\n            \"fatherName\": \"Mustafa Khan\",\n            \"motherName\": \"Sultana Khan\",\n            \"education\": \"MBBS\"\n        },\n        \"envelopeDetails\": {\n            \"contactNumber\": \"+919876543210\",\n            \"concernPersonOccupation\": \"Manager\",\n            \"initials\": \"Z & A\"\n        },\n        \"weddingDetails\": {\n            \"date\": \"2025-07-04\",\n            \"startTime\": \"11:00 AM\",\n            \"endTime\": \"04:00 PM\",\n            \"nikkahAddress\": \"City Grand Mosque, Hyderabad\",\n            \"nikkahAfter\": \"Asr\",\n            \"venueAddress\": \"Grand Orchid Hall, Jubilee Hills\",\n            \"compliments\": \"All Friends and Family\"\n        },\n        \"receptionDetails\": {\n            \"date\": \"2025-07-05\",\n            \"startTime\": \"07:30 PM\",\n            \"endTime\": \"11:30 PM\",\n            \"address\": \"Royal Palace, Mehdipatnam, Hyderabad\",\n            \"cardsWithReceptionDetailsCount\": 200\n        },\n        \"deliveryAddress\": \"Flat 202, Al-Safa Residency, Hyderabad\",\n        \"totalAmount\": 25000,\n        \"specialRequests\": \"Please use gold foil for the names and initials.\"\n    }\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/user/bookings",
@@ -502,7 +448,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Car Rental\",\n    \"services\": [\"car1\"],\n    \"serviceDetails\": {\n        \"car1\": { \"vendorId\": \"car1\", \"name\": \"Luxury Rides\", \"type\": \"Car Rental\", \"totalAmount\": 12000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
+                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": true,\n    \"services\": [\"Car Rental\"],\n    \"carRentalDetails\": {\n        \"vendorId\": \"car_rental_uuid_luxury_123\",\n        \"businessName\": \"Luxury Rides\",\n        \"carModel\": \"Mercedes Benz E-Class\",\n        \"durationHours\": 8,\n        \"venueName\": \"The Grand Orchid\",\n        \"deliveryAddress\": \"Plot 45, Jubilee Hills, Hyderabad\",\n        \"deliveryTime\": \"10:00 AM\",\n        \"totalAmount\": 15000,\n        \"specialRequests\": \"Please decorate the car with white ribbons and flowers.\"\n    }\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/user/bookings",
@@ -518,7 +464,7 @@
                     }
                 },
                 {
-                    "name": "Create Booking - Bawarchi",
+                    "name": "Create Booking - Photography",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -529,7 +475,88 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Bawarchi\",\n    \"services\": [\"baw1\"],\n    \"serviceDetails\": {\n        \"baw1\": { \"vendorId\": \"baw1\", \"name\": \"Master Chef\", \"type\": \"Bawarchi\", \"totalAmount\": 25000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
+                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": true,\n    \"services\": [\"Photography\"],\n    \"photographyDetails\": {\n        \"vendorId\": \"photo_uuid_oneclick_123\",\n        \"businessName\": \"One Click Photography\",\n        \"selectedPackage\": {\n            \"packageName\": \"Wedding Package 2\",\n            \"price\": 32000\n        },\n        \"customServices\": [\n            { \"serviceName\": \"Candid Photography\", \"price\": 5000 },\n            { \"serviceName\": \"Live streaming\", \"price\": 21000 }\n        ],\n        \"deliverables\": {\n            \"editedPhotosCount\": 10,\n            \"editedVideosCount\": 10,\n            \"teamMembers\": 6,\n            \"photoDeliveryTimeline\": \"5 days\",\n            \"videoDeliveryTimeline\": \"10 days\",\n            \"photoDeliveryMethod\": [\"USB drive\", \"Printed Album\"],\n            \"videoDeliveryMethod\": [\"USB drive\", \"online link\"],\n            \"videoResolution\": \"4k UHD (2160k)\"\n        },\n        \"logistics\": {\n            \"venueName\": \"The Grand Orchid\",\n            \"venueAddress\": \"Plot 45, Jubilee Hills, Hyderabad\",\n            \"eventTime\": \"10:00 AM\",\n            \"mediaDeliveryAddress\": \"Flat 202, Al-Safa Residency, Hyderabad\"\n        },\n        \"totalAmount\": 58000,\n        \"specialRequests\": \"Please capture more candid shots of the grandparents.\"\n    }\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/bookings",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "bookings"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Create Booking - Makeup",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": true,\n    \"services\": [\"Makeup\"],\n    \"makeupDetails\": {\n        \"vendorId\": \"makeup_uuid_zafrin_123\",\n        \"businessName\": \"Zafrin Bridal Makeup\",\n        \"selectedPackage\": {\n            \"packageName\": \"Bridal Package 1\",\n            \"price\": 20000\n        },\n        \"customServices\": [\n            { \"serviceName\": \"Hair Styling\", \"price\": 12000 },\n            { \"serviceName\": \"Nail Art\", \"price\": 5000 }\n        ],\n        \"sessionDetails\": {\n            \"address\": \"Plot 45, Jubilee Hills, Hyderabad\",\n            \"time\": \"08:00 AM\"\n        },\n        \"totalAmount\": 37000,\n        \"specialRequests\": \"Please bring a specific foundation for sensitive skin.\"\n    }\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/bookings",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "bookings"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Create Booking - Decoration",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": true,\n    \"services\": [\"Decoration\"],\n    \"decorationDetails\": {\n        \"vendorId\": \"decor_uuid_nayeem_123\",\n        \"businessName\": \"Nayeem Decors\",\n        \"venueName\": \"The Grand Orchid\",\n        \"venueAddress\": \"Plot 45, Jubilee Hills, Hyderabad\",\n        \"eventTime\": \"11:00 AM\",\n        \"selectedServices\": [\n            { \"serviceName\": \"Mandap Setup\", \"price\": 14000 },\n            { \"serviceName\": \"Themed Photo Booth\", \"price\": 20000 }\n        ],\n        \"totalAmount\": 34000,\n        \"specialRequests\": \"Please use extra fairy lights for the entrance arch.\"\n    }\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/bookings",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "bookings"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Create Booking - Music & Entertainment",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"eventDate\": \"2025-07-04\",\n    \"musicEntertainmentDetails\": {\n        \"vendorId\": \"music_uuid_dj_123\",\n        \"businessName\": \"Vibe Masters DJ\",\n        \"selectedServices\": [\n            { \"serviceName\": \"Live Band\", \"price\": 45000 },\n            { \"serviceName\": \"Anchor/MC\", \"price\": 10000 }\n        ],\n        \"venueName\": \"The Grand Orchid\",\n        \"venueAddress\": \"Plot 45, Jubilee Hills, Hyderabad\",\n        \"eventTime\": \"07:00 PM\",\n        \"totalAmount\": 55000,\n        \"specialRequests\": \"Bollywood and Sufi music preferred for the evening.\"\n    }\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/user/bookings",
@@ -556,7 +583,89 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Religious Officiant\",\n    \"services\": [\"off1\"],\n    \"serviceDetails\": {\n        \"off1\": { \"vendorId\": \"off1\", \"name\": \"Holy Services\", \"type\": \"Religious Officiant\", \"totalAmount\": 7000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
+                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": true,\n    \"services\": [\"Religious Officiant\"],\n    \"religiousOfficiantDetails\": {\n        \"vendorId\": \"officiant_uuid_pundit_123\",\n        \"businessName\": \"Vedic Rituals\",\n        \"officiantType\": \"Pandit\",\n        \"venueName\": \"The Grand Orchid\",\n        \"venueAddress\": \"Plot 45, Jubilee Hills, Hyderabad\",\n        \"eventTime\": \"09:00 AM\",\n        \"totalAmount\": 5000,\n        \"specialRequests\": \"Please bring all necessary puja items for the ceremony.\"\n    }\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/bookings",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "bookings"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Create Booking - Bawarchi",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": true,\n    \"services\": [\"Bawarchi\"],\n    \"bawarchiDetails\": {\n        \"vendorId\": \"bawarchi_uuid_razak_123\",\n        \"businessName\": \"Razak Pasha\",\n        \"selectedPackage\": {\n            \"packageName\": \"Basic Package\",\n            \"price\": 32000,\n            \"baseGuestCount\": 500\n        },\n        \"guestCount\": 350,\n        \"extraBufferGuests\": 50, \n        \"venueDetails\": {\n            \"venueName\": \"The Grand Orchid\",\n            \"venueAddress\": \"Plot 45, Jubilee Hills, Hyderabad\",\n            \"eventType\": \"Wedding\"\n        },\n        \"totalAmount\": 32000,\n        \"specialRequests\": \"Authentic Hyderabadi spice levels required for the Biryani.\"\n    }\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/bookings",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "bookings"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Initiate Booking - Multiple Services",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": false,\n    \"services\": [\"Venue\", \"Photography\", \"Florist\", \"Makeup\"],\n    \"venueDetails\": {\n        \"vendorId\": \"venue_uuid_ruhana_123\",\n        \"businessName\": \"Ruhana Celebrations\",\n        \"eventType\": \"Wedding\",\n        \"guestCount\": 350,\n        \"basePrice\": 80000,\n        \"selectedAddOns\": [\n            { \"name\": \"Themed stage decoration\", \"price\": 12000 },\n            { \"name\": \"Miscellaneous services\", \"price\": 4000 }\n        ],\n        \"totalAmount\": 96000,\n        \"specialRequests\": \"Preferred stage color is white and gold.\"\n    },\n    \"photographyDetails\": {\n        \"vendorId\": \"photo_uuid_oneclick_123\",\n        \"businessName\": \"One Click Photography\",\n        \"selectedPackage\": {\n            \"packageName\": \"Wedding Package 2\",\n            \"price\": 32000\n        },\n        \"customServices\": [\n            { \"serviceName\": \"Candid Photography\", \"price\": 5000 },\n            { \"serviceName\": \"Live streaming\", \"price\": 21000 }\n        ],\n        \"deliverables\": {\n            \"editedPhotosCount\": 10,\n            \"editedVideosCount\": 10,\n            \"teamMembers\": 6,\n            \"photoDeliveryTimeline\": \"5 days\",\n            \"videoDeliveryTimeline\": \"10 days\",\n            \"photoDeliveryMethod\": [\"USB drive\", \"Printed Album\"],\n            \"videoDeliveryMethod\": [\"USB drive\", \"online link\"],\n            \"videoResolution\": \"4k UHD (2160k)\"\n        },\n        \"logistics\": {\n            \"venueName\": \"The Grand Orchid\",\n            \"venueAddress\": \"Plot 45, Jubilee Hills, Hyderabad\",\n            \"eventTime\": \"10:00 AM\",\n            \"mediaDeliveryAddress\": \"Flat 202, Al-Safa Residency, Hyderabad\"\n        },\n        \"totalAmount\": 58000,\n        \"specialRequests\": \"Capture more family portraits.\"\n    },\n    \"floristDetails\": {\n        \"vendorId\": \"florist_uuid_zareen_123\",\n        \"businessName\": \"Zareen Flower Arts\",\n        \"venueName\": \"The Grand Orchid\",\n        \"deliveryAddress\": \"Plot 45, Jubilee Hills, Hyderabad\",\n        \"deliveryTime\": \"10:00 AM\",\n        \"selectedServices\": [\n            { \"serviceName\": \"Mandap Setup\", \"price\": 14000 },\n            { \"serviceName\": \"Car Decoration\", \"price\": 20000 }\n        ],\n        \"totalAmount\": 34000,\n        \"specialRequests\": \"Use fresh seasonal flowers.\"\n    },\n    \"makeupDetails\": {\n        \"vendorId\": \"makeup_uuid_zafrin_123\",\n        \"businessName\": \"Zafrin Bridal Makeup\",\n        \"selectedPackage\": {\n            \"packageName\": \"Bridal Package 1\",\n            \"price\": 20000\n        },\n        \"customServices\": [\n            { \"serviceName\": \"Hair Styling\", \"price\": 12000 },\n            { \"serviceName\": \"Nail Art\", \"price\": 5000 }\n        ],\n        \"sessionDetails\": {\n            \"address\": \"Plot 45, Jubilee Hills, Hyderabad\",\n            \"time\": \"08:00 AM\"\n        },\n        \"totalAmount\": 37000,\n        \"specialRequests\": \"Need a trial session before the event.\"\n    }\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/bookings/initiate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "bookings",
+                                "initiate"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Create Booking - Multiple Services",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": true,\n    \"services\": [\"Venue\", \"Photography\", \"Florist\"],\n    \"venueDetails\": {\n        \"vendorId\": \"venue_uuid_ruhana_123\",\n        \"businessName\": \"Ruhana Celebrations\",\n        \"eventType\": \"Wedding\",\n        \"guestCount\": 350,\n        \"basePrice\": 80000,\n        \"selectedAddOns\": [\n            { \"name\": \"Themed stage decoration\", \"price\": 12000 },\n            { \"name\": \"Miscellaneous services\", \"price\": 4000 }\n        ],\n        \"totalAmount\": 96000,\n        \"specialRequests\": \"Need extra cooling in the main hall.\"\n    },\n    \"photographyDetails\": {\n        \"vendorId\": \"photo_uuid_oneclick_123\",\n        \"businessName\": \"One Click Photography\",\n        \"selectedPackage\": {\n            \"packageName\": \"Wedding Package 2\",\n            \"price\": 32000\n        },\n        \"customServices\": [\n            { \"serviceName\": \"Candid Photography\", \"price\": 5000 },\n            { \"serviceName\": \"Live streaming\", \"price\": 21000 }\n        ],\n        \"deliverables\": {\n            \"editedPhotosCount\": 10,\n            \"editedVideosCount\": 10,\n            \"teamMembers\": 6,\n            \"photoDeliveryTimeline\": \"5 days\",\n            \"videoDeliveryTimeline\": \"10 days\",\n            \"photoDeliveryMethod\": [\"USB drive\", \"Printed Album\"],\n            \"videoDeliveryMethod\": [\"USB drive\", \"online link\"],\n            \"videoResolution\": \"4k UHD (2160k)\"\n        },\n        \"logistics\": {\n            \"venueName\": \"The Grand Orchid\",\n            \"venueAddress\": \"Plot 45, Jubilee Hills, Hyderabad\",\n            \"eventTime\": \"10:00 AM\",\n            \"mediaDeliveryAddress\": \"Flat 202, Al-Safa Residency, Hyderabad\"\n        },\n        \"totalAmount\": 58000,\n        \"specialRequests\": \"Drone footage for the entrance.\"\n    },\n    \"floristDetails\": {\n        \"vendorId\": \"florist_uuid_zareen_123\",\n        \"businessName\": \"Zareen Flower Arts\",\n        \"venueName\": \"The Grand Orchid\",\n        \"deliveryAddress\": \"Plot 45, Jubilee Hills, Hyderabad\",\n        \"deliveryTime\": \"10:00 AM\",\n        \"selectedServices\": [\n            { \"serviceName\": \"Mandap Setup\", \"price\": 14000 },\n            { \"serviceName\": \"Car Decoration\", \"price\": 20000 }\n        ],\n        \"totalAmount\": 34000,\n        \"specialRequests\": \"Red carpet decoration at the entrance.\"\n    }\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/user/bookings",
@@ -583,7 +692,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"userId\": \"test-user-123\",\n    \"category\": \"Delivery Partner\",\n    \"services\": [\"del1\"],\n    \"serviceDetails\": {\n        \"del1\": { \"vendorId\": \"del1\", \"name\": \"Speedy Delivery\", \"type\": \"Delivery Partner\", \"totalAmount\": 2000, \"bookingDate\": \"2024-12-25\" }\n    },\n    \"eventDate\": \"2024-12-25\"\n}"
+                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": true,\n    \"services\": [\"Delivery Partner\"],\n    \"deliveryPartnerDetails\": {\n        \"vendorId\": \"delivery_uuid_rahul_123\",\n        \"fullName\": \"Rahul Delivery\",\n        \"vehicleName\": \"Honda Activa 6G\",\n        \"totalAmount\": 500\n    }\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/user/bookings",
@@ -599,7 +708,34 @@
                     }
                 },
                 {
-                    "name": "Confirm Payment",
+                    "name": "Get Group Status",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/bookings/group/:groupId",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "bookings",
+                                "group",
+                                ":groupId"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "groupId",
+                                    "value": "GRP_ID"
+                                }
+                            ]
+                        },
+                        "description": "Fetch all vendor bookings in this group with live summary."
+                    }
+                },
+                {
+                    "name": "Confirm Payment (Group or Individual)",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -610,10 +746,10 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"bookingId\": \"BOOKING_ID\",\n    \"paymentId\": \"PAY_123\",\n    \"status\": \"success\"\n}"
+                            "raw": "{\n    \"groupId\": \"GRP_ID\",\n    \"bookingId\": \"\",\n    \"paymentDetails\": {\n        \"paymentId\": \"PAY_123\",\n        \"status\": \"success\"\n    }\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/api/user/bookings/:bookingId/confirm-payment",
+                            "raw": "{{baseUrl}}/api/user/bookings/confirm-payment",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -621,16 +757,10 @@
                                 "api",
                                 "user",
                                 "bookings",
-                                ":bookingId",
                                 "confirm-payment"
-                            ],
-                            "variable": [
-                                {
-                                    "key": "bookingId",
-                                    "value": "BOOKING_ID"
-                                }
                             ]
-                        }
+                        },
+                        "description": "Use groupId to confirm all, or bookingId to confirm one. Uses the unified /confirm-payment route."
                     }
                 }
             ]

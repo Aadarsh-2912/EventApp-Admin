@@ -11,9 +11,8 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Initialize Firebase (using the config from vendor-reg as primary source)
-// This will initialize the admin SDK globally.
-const { initFirebase } = require('./vendor-reg/config/firebase');
+// Initialize Firebase (Unified root configuration)
+const { initFirebase } = require('./config/firebase');
 initFirebase();
 
 console.log('--- Unified EventApp Backend Services Starting ---');

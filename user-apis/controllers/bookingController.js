@@ -1,11 +1,9 @@
 const { getFirestore } = require('../config/firebase');
+const { v4: uuidv4 } = require('uuid');
 
-// START: Helper to calculate total (Simplified for now)
-// In a real app, this would fetch fresh prices from the Vendor collection to prevent frontend manipulation
-const calculateOrderDetails = (data) => {
+// Helper to calculate total for the CURRENT payload
+const calculatePayloadSummary = (data) => {
     let subtotal = 0;
-
-    // Iterate through serviceDetails to sum up totalAmount
     if (data.serviceDetails) {
         Object.values(data.serviceDetails).forEach(service => {
             if (service.totalAmount) {
@@ -13,97 +11,128 @@ const calculateOrderDetails = (data) => {
             }
         });
     }
-
-    // Example tax logic (18% GST)
     const gstRate = 0.18;
     const gstAmount = Math.round(subtotal * gstRate);
-    const platformFee = 100; // Fixed platform fee example
+    const platformFee = 100;
     const grandTotal = subtotal + gstAmount + platformFee;
 
-    return {
-        subtotal,
-        gstAmount,
-        platformFee,
-        grandTotal
-    };
+    return { subtotal, gstAmount, platformFee, grandTotal };
 };
-// END: Helper
+
 
 const createBooking = async (req, res) => {
     try {
         const db = getFirestore();
         const {
-            userId,
-            category,
-            services,
-            serviceDetails,
+            groupId,
             eventDate,
-            eventTime,
-            guestCount,
-            budget,
-            religion,
-            paymentDetails // New field: { updateId, status, amount }
+            eventType,
+            eventTime,    // New field from UI
+            guestCount,   // New field from UI
+            budget,       // New field from UI
+            religion,     // New field from UI
+            services,     // New field: Array of service types
+            paymentDetails,
+            isPaid, 
+            ...rest 
         } = req.body;
 
-        // validation
-        if (!userId || !category || !services || !eventDate) {
-            return res.status(400).json({ error: 'Missing required booking fields (userId, category, services, eventDate)' });
+        if (!eventDate) {
+            return res.status(400).json({ error: 'Missing required field: eventDate' });
         }
 
-        // Calculate final amounts server-side to ensure integrity
-        const { subtotal, gstAmount, platformFee, grandTotal } = calculateOrderDetails(req.body);
-
-        // Extract vendorIds from serviceDetails for easier querying by vendor portal
-        const vendorIds = [];
-        if (serviceDetails) {
-            Object.values(serviceDetails).forEach(service => {
-                if (service.vendorId && !vendorIds.includes(service.vendorId)) {
-                    vendorIds.push(service.vendorId);
-                }
+        // Only allow booking creation if payment is confirmed
+        if (isPaid !== true) {
+            return res.status(402).json({ 
+                error: 'Payment required', 
+                message: 'Booking cannot be created without a successful payment confirmation.' 
             });
         }
 
-        const fs = require('fs');
-        const logMsg = `\n[${new Date().toISOString()}] Creating booking. Vendor IDs: ${JSON.stringify(vendorIds)}, User ID: ${userId || req.user.uid}\n`;
-        fs.appendFileSync('booking_debug.log', logMsg);
+        const bookingGroupId = groupId || `GRP-${uuidv4().slice(0, 8).toUpperCase()}`;
+        const finalUserId = req.user.uid;
+        const createdBookings = [];
+        const batch = db.batch();
 
-        const bookingData = {
-            userId: userId || req.user.uid,
-            vendorId: vendorIds.length > 0 ? vendorIds[0] : null,
-            vendorIds: vendorIds,
-            category,
-            services,
-            serviceDetails: serviceDetails || {},
-            eventDate,
-            eventTime,
-            guestCount,
-            budget,
-            religion,
-            pricing: {
-                subtotal: subtotal,
-                gst: gstAmount,
-                platformFee: platformFee,
-                totalAmount: grandTotal
-            },
-            paymentStatus: paymentDetails ? paymentDetails.status : 'pending',
-            paymentDetails: paymentDetails || null,
-            status: paymentDetails && paymentDetails.status === 'success' ? 'confirmed' : 'pending',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-        };
+        // 1. Identify all service blobs (keys ending in 'Details')
+        const serviceKeys = Object.keys(rest).filter(key => key.endsWith('Details'));
 
-        console.log(`[Debug] Final bookingData to save:`, JSON.stringify({
-            vendorId: bookingData.vendorId,
-            vendorIds: bookingData.vendorIds,
-            userId: bookingData.userId
-        }));
+        if (serviceKeys.length === 0) {
+            return res.status(400).json({ error: 'No service details provided (e.g., floristDetails, venueDetails)' });
+        }
 
-        const docRef = await db.collection('bookings').add(bookingData);
+        for (const key of serviceKeys) {
+            const details = rest[key];
+            if (!details || !details.vendorId) continue;
+
+            // Extract Category from key (e.g., "floristDetails" -> "Florist")
+            const category = key.replace('Details', '').charAt(0).toUpperCase() + key.replace('Details', '').slice(1);
+            
+            const bookingId = uuidv4();
+            const bookingRef = db.collection('bookings').doc(bookingId);
+
+            const serviceSubtotal = Number(details.totalAmount || 0);
+            const serviceGst = Math.round(serviceSubtotal * 0.18);
+
+            const bookingData = {
+                id: bookingId,
+                bookingGroupId,
+                userId: finalUserId,
+                vendorId: details.vendorId,
+                category,
+                // The service-specific blob exactly as requested
+                [key]: details, 
+                
+                // Shared Meta Data
+                eventDate,
+                eventType: eventType || null,
+                eventTime: eventTime || null,
+                guestCount: guestCount || null,
+                budget: budget || null,
+                religion: religion || null,
+                
+                pricing: {
+                    subtotal: serviceSubtotal,
+                    gst: serviceGst,
+                    totalAmount: serviceSubtotal + serviceGst
+                },
+                paymentStatus: paymentDetails ? (paymentDetails.status || 'pending') : 'pending',
+                status: (paymentDetails && paymentDetails.status === 'success') ? 'confirmed' : 'pending',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+
+            batch.set(bookingRef, bookingData);
+            createdBookings.push(bookingData);
+        }
+
+        if (createdBookings.length === 0) {
+            return res.status(400).json({ error: 'No valid vendor details found in any blob' });
+        }
+
+        await batch.commit();
+
+        // Calculate Group Summary
+        const groupSnapshot = await db.collection('bookings').where('bookingGroupId', '==', bookingGroupId).get();
+        let groupSubtotal = 0;
+        let groupGst = 0;
+        groupSnapshot.forEach(doc => {
+            const data = doc.data();
+            groupSubtotal += (data.pricing?.subtotal || 0);
+            groupGst += (data.pricing?.gst || 0);
+        });
 
         res.status(201).json({
-            message: 'Booking created successfully',
-            bookingId: docRef.id,
-            data: { id: docRef.id, ...bookingData }
+            message: 'Bookings created/updated successfully',
+            groupId: bookingGroupId,
+            newBookingIds: createdBookings.map(b => b.id),
+            groupSummary: {
+                subtotal: groupSubtotal,
+                gst: groupGst,
+                platformFee: 100,
+                totalAmount: groupSubtotal + groupGst + 100
+            },
+            data: createdBookings
         });
 
     } catch (error) {
@@ -112,41 +141,160 @@ const createBooking = async (req, res) => {
     }
 };
 
+
 const confirmPayment = async (req, res) => {
     try {
         const db = getFirestore();
-        const { bookingId } = req.params;
-        const { paymentDetails } = req.body;
+        const { bookingId: paramBookingId } = req.params;
+        const { groupId, bookingId: bodyBookingId, paymentDetails } = req.body;
 
-        if (!bookingId) {
-            return res.status(400).json({ error: 'Missing bookingId' });
+        const targetBookingId = paramBookingId || bodyBookingId;
+
+        if (!targetBookingId && !groupId) {
+            return res.status(400).json({ error: 'Missing bookingId or groupId' });
         }
 
-        const bookingRef = db.collection('bookings').doc(bookingId);
-        const bookingDoc = await bookingRef.get();
+        const batch = db.batch();
+        let updatedCount = 0;
 
-        if (!bookingDoc.exists) {
-            return res.status(404).json({ error: 'Booking not found' });
+        if (groupId) {
+            const snapshot = await db.collection('bookings').where('bookingGroupId', '==', groupId).get();
+            snapshot.forEach(doc => {
+                batch.update(doc.ref, {
+                    paymentStatus: 'success',
+                    paymentDetails: paymentDetails || null,
+                    status: 'confirmed',
+                    updatedAt: new Date().toISOString()
+                });
+                updatedCount++;
+            });
+        } else {
+            const bookingRef = db.collection('bookings').doc(targetBookingId);
+            const doc = await bookingRef.get();
+            if (doc.exists) {
+                batch.update(bookingRef, {
+                    paymentStatus: 'success',
+                    paymentDetails: paymentDetails || null,
+                    status: 'confirmed',
+                    updatedAt: new Date().toISOString()
+                });
+                updatedCount = 1;
+            }
         }
 
-        await bookingRef.update({
-            paymentStatus: 'success',
-            paymentDetails: paymentDetails || null,
-            status: 'confirmed',
-            updatedAt: new Date().toISOString()
-        });
+        if (updatedCount === 0) {
+            return res.status(404).json({ error: 'No bookings found to confirm' });
+        }
+
+        await batch.commit();
 
         res.json({
             status: 'success',
-            message: 'Payment confirmed and booking updated'
+            message: `Confirmed ${updatedCount} booking(s)`,
+            groupId: groupId || null,
+            bookingId: targetBookingId || null
         });
     } catch (error) {
         console.error('Error in confirmPayment:', error);
-        res.status(500).json({ error: 'Internal server error', details: error.message });
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+const getBookingsByGroup = async (req, res) => {
+    try {
+        const db = getFirestore();
+        const { groupId } = req.params;
+
+        if (!groupId) {
+            return res.status(400).json({ error: 'Missing groupId' });
+        }
+
+        const snapshot = await db.collection('bookings').where('bookingGroupId', '==', groupId).get();
+        const bookings = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+        res.json({
+            status: 'success',
+            count: bookings.length,
+            groupId: groupId,
+            data: bookings
+        });
+    } catch (error) {
+        console.error('Error in getBookingsByGroup:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+const initiateBooking = async (req, res) => {
+    try {
+        const {
+            eventDate,
+            eventType,
+            eventTime,
+            guestCount,
+            budget,
+            religion,
+            services,
+            isPaid, 
+            ...rest 
+        } = req.body;
+
+        const serviceKeys = Object.keys(rest).filter(key => key.endsWith('Details'));
+
+        if (serviceKeys.length === 0) {
+            return res.status(400).json({ error: 'No service details provided' });
+        }
+
+        const summaryItems = [];
+        let totalAmount = 0;
+
+        for (const key of serviceKeys) {
+            const details = rest[key];
+            if (!details) continue;
+
+            const category = key.replace('Details', '').charAt(0).toUpperCase() + key.replace('Details', '').slice(1);
+            const businessName = details.businessName || 'Unnamed Vendor';
+            const price = Number(details.totalAmount || 0);
+
+            summaryItems.push({
+                category,
+                businessName,
+                price,
+                image: details.image || null 
+            });
+            totalAmount += price;
+        }
+
+        const platformFee = 100;
+        const amountToPayNow = Math.round(totalAmount * 0.20);
+        const remainingAmount = totalAmount - amountToPayNow;
+
+        res.status(200).json({
+            status: 'success',
+            bookingSummary: summaryItems,
+            totalAmount, // Direct total amount for easy access
+            pricingSummary: {
+                subtotal: totalAmount,
+                platformFee,
+                amountToPayNow,
+                remainingAmount
+            },
+            paymentMethods: [
+                { id: 'upi', name: 'UPI', convenienceFee: 10 },
+                { id: 'net_banking', name: 'Net Banking', convenienceFee: 15 },
+                { id: 'card', name: 'Credit/Debit Card', convenienceFee: 20 }
+            ],
+            disclaimer: "Remaining 80% amount to be paid directly to vendor."
+        });
+
+    } catch (error) {
+        console.error('Error in initiateBooking:', error);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
 module.exports = {
     createBooking,
-    confirmPayment
+    initiateBooking,
+    confirmPayment,
+    getBookingsByGroup
 };
