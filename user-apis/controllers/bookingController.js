@@ -1,24 +1,6 @@
 const { getFirestore } = require('../config/firebase');
 const { v4: uuidv4 } = require('uuid');
 
-// Helper to calculate total for the CURRENT payload
-const calculatePayloadSummary = (data) => {
-    let subtotal = 0;
-    if (data.serviceDetails) {
-        Object.values(data.serviceDetails).forEach(service => {
-            if (service.totalAmount) {
-                subtotal += Number(service.totalAmount);
-            }
-        });
-    }
-    const gstRate = 0.18;
-    const gstAmount = Math.round(subtotal * gstRate);
-    const platformFee = 100;
-    const grandTotal = subtotal + gstAmount + platformFee;
-
-    return { subtotal, gstAmount, platformFee, grandTotal };
-};
-
 
 const createBooking = async (req, res) => {
     try {
@@ -33,8 +15,8 @@ const createBooking = async (req, res) => {
             religion,     // New field from UI
             services,     // New field: Array of service types
             paymentDetails,
-            isPaid, 
-            ...rest 
+            isPaid,
+            ...rest
         } = req.body;
 
         if (!eventDate) {
@@ -43,9 +25,9 @@ const createBooking = async (req, res) => {
 
         // Only allow booking creation if payment is confirmed
         if (isPaid !== true) {
-            return res.status(402).json({ 
-                error: 'Payment required', 
-                message: 'Booking cannot be created without a successful payment confirmation.' 
+            return res.status(402).json({
+                error: 'Payment required',
+                message: 'Booking cannot be created without a successful payment confirmation.'
             });
         }
 
@@ -67,7 +49,7 @@ const createBooking = async (req, res) => {
 
             // Extract Category from key (e.g., "floristDetails" -> "Florist")
             const category = key.replace('Details', '').charAt(0).toUpperCase() + key.replace('Details', '').slice(1);
-            
+
             const bookingId = uuidv4();
             const bookingRef = db.collection('bookings').doc(bookingId);
 
@@ -81,8 +63,8 @@ const createBooking = async (req, res) => {
                 vendorId: details.vendorId,
                 category,
                 // The service-specific blob exactly as requested
-                [key]: details, 
-                
+                [key]: details,
+
                 // Shared Meta Data
                 eventDate,
                 eventType: eventType || null,
@@ -90,7 +72,7 @@ const createBooking = async (req, res) => {
                 guestCount: guestCount || null,
                 budget: budget || null,
                 religion: religion || null,
-                
+
                 pricing: {
                     subtotal: serviceSubtotal,
                     gst: serviceGst,
@@ -224,6 +206,38 @@ const getBookingsByGroup = async (req, res) => {
     }
 };
 
+const getUserBookingHistory = async (req, res) => {
+    try {
+        const db = getFirestore();
+        const userId = req.user && req.user.uid;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized: User ID not found in token' });
+        }
+
+        const snapshot = await db
+            .collection('bookings')
+            .where('userId', '==', userId)
+            .orderBy('createdAt', 'desc')
+            .get();
+
+        const bookings = snapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data(),
+        }));
+
+        res.json({
+            status: 'success',
+            count: bookings.length,
+            userId,
+            data: bookings,
+        });
+    } catch (error) {
+        console.error('Error in getUserBookingHistory:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
 const initiateBooking = async (req, res) => {
     try {
         const {
@@ -234,8 +248,8 @@ const initiateBooking = async (req, res) => {
             budget,
             religion,
             services,
-            isPaid, 
-            ...rest 
+            isPaid,
+            ...rest
         } = req.body;
 
         const serviceKeys = Object.keys(rest).filter(key => key.endsWith('Details'));
@@ -259,7 +273,7 @@ const initiateBooking = async (req, res) => {
                 category,
                 businessName,
                 price,
-                image: details.image || null 
+                image: details.image || null
             });
             totalAmount += price;
         }
@@ -296,5 +310,6 @@ module.exports = {
     createBooking,
     initiateBooking,
     confirmPayment,
-    getBookingsByGroup
+    getBookingsByGroup,
+    getUserBookingHistory,
 };

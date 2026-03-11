@@ -9,6 +9,9 @@ router.use(authMiddleware);
 // Route to create a new booking (Universal: Single, Multi, or Append)
 router.post('/', bookingController.createBooking);
 
+// Route to fetch current user's booking history
+router.get('/history', bookingController.getUserBookingHistory);
+
 // Route to fetch bookings by group ID
 router.get('/group/:groupId', bookingController.getBookingsByGroup);
 

@@ -762,6 +762,25 @@
                         },
                         "description": "Use groupId to confirm all, or bookingId to confirm one. Uses the unified /confirm-payment route."
                     }
+                },
+                {
+                    "name": "Get My Booking History",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/bookings/history",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "bookings",
+                                "history"
+                            ]
+                        },
+                        "description": "Fetch booking history for the currently authenticated user using the collection-level bearer token ({{idToken}})."
+                    }
                 }
             ]
         }
