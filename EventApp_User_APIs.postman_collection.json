@@ -769,12 +769,13 @@
                         "method": "GET",
                         "header": [],
                         "url": {
-                            "raw": "{{baseUrl}}/api/bookings/history",
+                            "raw": "{{baseUrl}}/api/user/bookings/history",
                             "host": [
                                 "{{baseUrl}}"
                             ],
                             "path": [
                                 "api",
+                                "user",
                                 "bookings",
                                 "history"
                             ]

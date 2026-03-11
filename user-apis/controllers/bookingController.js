@@ -218,13 +218,19 @@ const getUserBookingHistory = async (req, res) => {
         const snapshot = await db
             .collection('bookings')
             .where('userId', '==', userId)
-            .orderBy('createdAt', 'desc')
             .get();
 
-        const bookings = snapshot.docs.map(doc => ({
+        let bookings = snapshot.docs.map(doc => ({
             id: doc.id,
             ...doc.data(),
         }));
+
+        // Sort in-memory by createdAt (newest first) to avoid Firestore composite index issues
+        bookings.sort((a, b) => {
+            const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return bTime - aTime;
+        });
 
         res.json({
             status: 'success',
