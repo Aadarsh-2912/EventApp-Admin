@@ -1,10 +1,25 @@
 const { getFirestore } = require('../config/firebase');
 const { v4: uuidv4 } = require('uuid');
+const Razorpay = require('razorpay');
+const crypto = require('crypto');
+
+const db = getFirestore();
+const tastingCollection = db.collection('foodTastingOrders');
+
+const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID;
+const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET;
+
+let razorpayInstance = null;
+if (RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET) {
+    razorpayInstance = new Razorpay({
+        key_id: RAZORPAY_KEY_ID,
+        key_secret: RAZORPAY_KEY_SECRET
+    });
+}
 
 
 const createBooking = async (req, res) => {
     try {
-        const db = getFirestore();
         const {
             groupId,
             eventDate,
@@ -14,8 +29,11 @@ const createBooking = async (req, res) => {
             budget,       // New field from UI
             religion,     // New field from UI
             services,     // New field: Array of service types
-            paymentDetails,
-            isPaid,
+            paymentDetails = {},
+            isPaid: isPaidRaw,
+            razorpayPaymentId,
+            razorpayOrderId,
+            razorpaySignature,
             ...rest
         } = req.body;
 
@@ -23,7 +41,34 @@ const createBooking = async (req, res) => {
             return res.status(400).json({ error: 'Missing required field: eventDate' });
         }
 
-        // Only allow booking creation if payment is confirmed
+        let isPaid = isPaidRaw === true;
+
+        // If Razorpay details are provided, verify signature before allowing booking
+        if (razorpayPaymentId && razorpayOrderId && razorpaySignature) {
+            if (!RAZORPAY_KEY_SECRET) {
+                return res.status(500).json({
+                    error: 'Razorpay secret not configured on server',
+                });
+            }
+
+            const hmac = crypto.createHmac('sha256', RAZORPAY_KEY_SECRET);
+            hmac.update(`${razorpayOrderId}|${razorpayPaymentId}`);
+            const generatedSignature = hmac.digest('hex');
+
+            if (generatedSignature !== razorpaySignature) {
+                return res.status(400).json({
+                    error: 'Invalid Razorpay signature. Payment could not be verified.',
+                });
+            }
+
+            isPaid = true;
+            paymentDetails.razorpayPaymentId = razorpayPaymentId;
+            paymentDetails.razorpayOrderId = razorpayOrderId;
+            paymentDetails.razorpaySignature = razorpaySignature;
+            paymentDetails.status = paymentDetails.status || 'success';
+        }
+
+        // Only allow booking creation if payment is confirmed (either via Razorpay or explicit flag)
         if (isPaid !== true) {
             return res.status(402).json({
                 error: 'Payment required',
@@ -126,7 +171,6 @@ const createBooking = async (req, res) => {
 
 const confirmPayment = async (req, res) => {
     try {
-        const db = getFirestore();
         const { bookingId: paramBookingId } = req.params;
         const { groupId, bookingId: bodyBookingId, paymentDetails } = req.body;
 
@@ -178,6 +222,76 @@ const confirmPayment = async (req, res) => {
         });
     } catch (error) {
         console.error('Error in confirmPayment:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+const cancelBooking = async (req, res) => {
+    try {
+        const userId = req.user && req.user.uid;
+        const { groupId, bookingId, reason } = req.body;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized: User ID not found in token' });
+        }
+
+        if (!groupId && !bookingId) {
+            return res.status(400).json({ error: 'Missing bookingId or groupId' });
+        }
+
+        const batch = db.batch();
+        let updatedCount = 0;
+
+        if (groupId) {
+            const snapshot = await db
+                .collection('bookings')
+                .where('bookingGroupId', '==', groupId)
+                .where('userId', '==', userId)
+                .get();
+
+            snapshot.forEach(doc => {
+                batch.update(doc.ref, {
+                    status: 'cancelled',
+                    cancellationReason: reason || null,
+                    updatedAt: new Date().toISOString()
+                });
+                updatedCount++;
+            });
+        } else if (bookingId) {
+            const bookingRef = db.collection('bookings').doc(bookingId);
+            const doc = await bookingRef.get();
+
+            if (!doc.exists) {
+                return res.status(404).json({ error: 'Booking not found' });
+            }
+
+            const data = doc.data();
+            if (data.userId !== userId) {
+                return res.status(403).json({ error: 'Forbidden: You can only cancel your own bookings' });
+            }
+
+            batch.update(bookingRef, {
+                status: 'cancelled',
+                cancellationReason: reason || null,
+                updatedAt: new Date().toISOString()
+            });
+            updatedCount = 1;
+        }
+
+        if (updatedCount === 0) {
+            return res.status(404).json({ error: 'No bookings found to cancel' });
+        }
+
+        await batch.commit();
+
+        res.json({
+            status: 'success',
+            message: `Cancelled ${updatedCount} booking(s)`,
+            groupId: groupId || null,
+            bookingId: bookingId || null
+        });
+    } catch (error) {
+        console.error('Error in cancelBooking:', error);
         res.status(500).json({ error: 'Internal server error' });
     }
 };
@@ -244,6 +358,55 @@ const getUserBookingHistory = async (req, res) => {
     }
 };
 
+const getUserPaymentHistory = async (req, res) => {
+    try {
+        const db = getFirestore();
+        const userId = req.user && req.user.uid;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized: User ID not found in token' });
+        }
+
+        const snapshot = await db
+            .collection('bookings')
+            .where('userId', '==', userId)
+            .get();
+
+        let payments = snapshot.docs
+            .map(doc => ({
+                id: doc.id,
+                ...doc.data(),
+            }))
+            .filter(b => b.paymentStatus && b.paymentStatus !== 'pending');
+
+        payments.sort((a, b) => {
+            const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return bTime - aTime;
+        });
+
+        res.json({
+            status: 'success',
+            count: payments.length,
+            userId,
+            data: payments.map(p => ({
+                id: p.id,
+                bookingGroupId: p.bookingGroupId || null,
+                category: p.category || null,
+                vendorId: p.vendorId || null,
+                eventDate: p.eventDate || null,
+                paymentStatus: p.paymentStatus || null,
+                paymentDetails: p.paymentDetails || null,
+                pricing: p.pricing || null,
+                createdAt: p.createdAt || null,
+            })),
+        });
+    } catch (error) {
+        console.error('Error in getUserPaymentHistory:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
 const initiateBooking = async (req, res) => {
     try {
         const {
@@ -288,6 +451,21 @@ const initiateBooking = async (req, res) => {
         const amountToPayNow = Math.round(totalAmount * 0.20);
         const remainingAmount = totalAmount - amountToPayNow;
 
+        if (!razorpayInstance || !RAZORPAY_KEY_ID) {
+            return res.status(500).json({
+                status: 'error',
+                message: 'Razorpay is not configured on the server'
+            });
+        }
+
+        const amountInPaise = amountToPayNow * 100;
+
+        const order = await razorpayInstance.orders.create({
+            amount: amountInPaise,
+            currency: 'INR',
+            receipt: `booking_${Date.now()}`
+        });
+
         res.status(200).json({
             status: 'success',
             bookingSummary: summaryItems,
@@ -297,6 +475,12 @@ const initiateBooking = async (req, res) => {
                 platformFee,
                 amountToPayNow,
                 remainingAmount
+            },
+            razorpay: {
+                keyId: RAZORPAY_KEY_ID,
+                orderId: order.id,
+                amountInPaise: amountInPaise,
+                currency: order.currency
             },
             paymentMethods: [
                 { id: 'upi', name: 'UPI', convenienceFee: 10 },
@@ -312,10 +496,193 @@ const initiateBooking = async (req, res) => {
     }
 };
 
+const initiateTastingOrder = async (req, res) => {
+    try {
+        const {
+            vendorId,
+            packageId,
+            deliveryDate,
+            deliveryAddress,
+            specialInstructions,
+            pricing = {}
+        } = req.body;
+
+        if (!vendorId || !packageId || !deliveryDate) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'vendorId, packageId, and deliveryDate are required'
+            });
+        }
+
+        const tastingPackageAmount = Number(pricing.tastingPackageAmount || 0);
+        const deliveryFee = Number(pricing.deliveryFee || 0);
+
+        if (tastingPackageAmount <= 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'pricing.tastingPackageAmount must be greater than 0'
+            });
+        }
+
+        if (!razorpayInstance || !RAZORPAY_KEY_ID) {
+            return res.status(500).json({
+                status: 'error',
+                message: 'Razorpay is not configured on the server'
+            });
+        }
+
+        const totalAmount = tastingPackageAmount + deliveryFee;
+        const amountInPaise = totalAmount * 100;
+
+        const order = await razorpayInstance.orders.create({
+            amount: amountInPaise,
+            currency: 'INR',
+            receipt: `tasting_${Date.now()}`
+        });
+
+        res.status(200).json({
+            status: 'success',
+            summary: {
+                vendorId,
+                packageId,
+                deliveryDate,
+                deliveryAddress: deliveryAddress || '',
+                specialInstructions: specialInstructions || '',
+                pricing: {
+                    tastingPackageAmount,
+                    deliveryFee,
+                    totalAmount
+                }
+            },
+            razorpay: {
+                keyId: RAZORPAY_KEY_ID,
+                orderId: order.id,
+                amountInPaise,
+                currency: order.currency
+            }
+        });
+    } catch (error) {
+        console.error('Error in initiateTastingOrder:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+const createTastingOrder = async (req, res) => {
+    try {
+        const userId = req.user && req.user.uid;
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized: User ID not found in token' });
+        }
+
+        const {
+            vendorId,
+            packageId,
+            deliveryDate,
+            deliveryAddress,
+            specialInstructions,
+            pricing = {},
+            razorpayPaymentId,
+            razorpayOrderId,
+            razorpaySignature
+        } = req.body;
+
+        if (!vendorId || !packageId || !deliveryDate) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'vendorId, packageId, and deliveryDate are required'
+            });
+        }
+
+        if (!razorpayPaymentId || !razorpayOrderId || !razorpaySignature) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'razorpayPaymentId, razorpayOrderId, and razorpaySignature are required'
+            });
+        }
+
+        if (!RAZORPAY_KEY_SECRET) {
+            return res.status(500).json({
+                status: 'error',
+                message: 'Razorpay secret not configured on server'
+            });
+        }
+
+        const hmac = crypto.createHmac('sha256', RAZORPAY_KEY_SECRET);
+        hmac.update(`${razorpayOrderId}|${razorpayPaymentId}`);
+        const generatedSignature = hmac.digest('hex');
+
+        if (generatedSignature !== razorpaySignature) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Invalid Razorpay signature. Payment could not be verified.'
+            });
+        }
+
+        const tastingPackageAmount = Number(pricing.tastingPackageAmount || 0);
+        const deliveryFee = Number(pricing.deliveryFee || 0);
+        const totalAmount = tastingPackageAmount + deliveryFee;
+
+        const now = new Date().toISOString();
+        const docRef = await tastingCollection.add({
+            userId,
+            vendorId,
+            packageId,
+            deliveryDate,
+            deliveryAddress: deliveryAddress || '',
+            specialInstructions: specialInstructions || '',
+            pricing: {
+                tastingPackageAmount,
+                deliveryFee,
+                totalAmount
+            },
+            paymentStatus: 'success',
+            paymentDetails: {
+                razorpayPaymentId,
+                razorpayOrderId,
+                razorpaySignature,
+                status: 'success'
+            },
+            status: 'confirmed',
+            createdAt: now,
+            updatedAt: now
+        });
+
+        res.status(201).json({
+            status: 'success',
+            message: 'Food tasting order created successfully',
+            data: {
+                id: docRef.id,
+                userId,
+                vendorId,
+                packageId,
+                deliveryDate,
+                deliveryAddress: deliveryAddress || '',
+                specialInstructions: specialInstructions || '',
+                pricing: {
+                    tastingPackageAmount,
+                    deliveryFee,
+                    totalAmount
+                },
+                paymentStatus: 'success',
+                status: 'confirmed',
+                createdAt: now,
+                updatedAt: now
+            }
+        });
+    } catch (error) {
+        console.error('Error in createTastingOrder:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
 module.exports = {
     createBooking,
     initiateBooking,
     confirmPayment,
     getBookingsByGroup,
     getUserBookingHistory,
+    getUserPaymentHistory,
+    cancelBooking,
+    initiateTastingOrder,
+    createTastingOrder,
 };

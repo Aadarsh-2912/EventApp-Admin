@@ -16,6 +16,9 @@ router.post('/signup/initiate', upload.single('profileImage'), userController.si
 router.post('/signup/verify', userController.signupVerify);
 router.post('/login', userController.login);
 
+// Logout (Protected)
+router.post('/logout', authMiddleware, userController.logoutUser);
+
 // Get user profile (Protected)
 router.get('/profile', authMiddleware, userController.getUserProfile);
 

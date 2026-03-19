@@ -7,6 +7,9 @@ const {
     updateProfileImage,
     getPredefinedBanks,
     updateBankDetails,
+    enableAdvertise,
+    createVendorPackage,
+    getVendorPackages,
     logoutVendor
 } = require('../controllers/vendorController');
 const authMiddleware = require('../middlewares/authMiddleware');
@@ -33,6 +36,15 @@ router.get('/profile/bank/predefined', getPredefinedBanks);
 
 // PATCH /api/portal/vendor/profile/bank - Update bank details
 router.patch('/profile/bank', updateBankDetails);
+
+// POST /api/portal/vendor/advertise - Enable advertise for 24 hours
+router.post('/advertise', enableAdvertise);
+
+// POST /api/portal/vendor/packages - Create a new package
+router.post('/packages', createVendorPackage);
+
+// GET /api/portal/vendor/packages - Get all packages for logged-in vendor
+router.get('/packages', getVendorPackages);
 
 // POST /api/portal/vendor/logout - Logout current vendor
 router.post('/logout', logoutVendor);

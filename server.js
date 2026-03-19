@@ -36,11 +36,13 @@ try {
 // Mounted at: /api/user
 const userUserRoutes = require('./user-apis/routes/userRoutes');
 const userBookingRoutes = require('./user-apis/routes/bookingRoutes');
+const userTastingRoutes = require('./user-apis/routes/tastingRoutes');
 const userVendorRoutes = require('./user-apis/routes/vendorRoutes');
 
 console.log('Mounting User API routes...');
 app.use('/api/user', userUserRoutes);
 app.use('/api/user/bookings', userBookingRoutes);
+app.use('/api/user/tasting', userTastingRoutes);
 app.use('/api/user/vendors', userVendorRoutes);
 
 // --- 3. VENDOR PORTAL APIS (formerly vendor-portal) ---

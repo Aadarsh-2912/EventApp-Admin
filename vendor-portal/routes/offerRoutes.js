@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { createOffer, getVendorOffers } = require('../controllers/offerController');
+const { createOffer, getVendorOffers, getAllOffers } = require('../controllers/offerController');
 const authMiddleware = require('../middlewares/authMiddleware');
 
 // Protect all routes
@@ -11,5 +11,8 @@ router.post('/', createOffer);
 
 // GET /api/offers - Get all offers created by the logged-in vendor
 router.get('/', getVendorOffers);
+
+// GET /api/offers/all - Get all offers across vendors (portal-wide)
+router.get('/all', getAllOffers);
 
 module.exports = router;

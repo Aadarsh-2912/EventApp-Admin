@@ -170,9 +170,9 @@ router.post(
   }
 );
 
-// 🔹 POST /api/catering/upcoming-events (Create Upcoming Event)
+
 router.post(
-  '/upcoming-events',
+  '/tasting-menu',
   verifyToken,
   async (req, res) => {
     try {
@@ -219,8 +219,14 @@ router.post(
   }
 );
 
-// 🔹 GET /api/catering/upcoming-events (Get all for vendor)
-router.get('/upcoming-events', verifyToken, async (req, res) => {
+// Backwards-compatible alias for old path
+router.post('/upcoming-events', verifyToken, async (req, res, next) => {
+  req.url = '/tasting-menu';
+  next();
+});
+
+// 🔹 GET /api/catering/tasting-menu (Get all for vendor)
+router.get('/tasting-menu', verifyToken, async (req, res) => {
   try {
     const vendorId = req.user.uid;
     const snapshot = await upcomingEventsCollection
@@ -244,6 +250,12 @@ router.get('/upcoming-events', verifyToken, async (req, res) => {
   } catch (error) {
     res.status(500).json({ status: 'error', message: error.message });
   }
+});
+
+// Backwards-compatible alias for old path
+router.get('/upcoming-events', verifyToken, async (req, res, next) => {
+  req.url = '/tasting-menu';
+  next();
 });
 
 // 🔹 GET /api/catering (Get all)

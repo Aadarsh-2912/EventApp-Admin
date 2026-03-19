@@ -103,6 +103,10 @@
                             {
                                 "key": "Authorization",
                                 "value": "Bearer {{idToken}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
                             }
                         ],
                         "body": {
@@ -150,6 +154,120 @@
                                 "portal",
                                 "vendor",
                                 "logout"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Enable Advertise (24h)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/portal/vendor/advertise",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "portal",
+                                "vendor",
+                                "advertise"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Create Package",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"serviceName\": \"Catering\",\n  \"packageName\": \"Premium Buffet\",\n  \"price\": 25000,\n  \"description\": [\n    \"Includes 3 starters\",\n    \"2 main courses\",\n    \"1 dessert\"\n  ]\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/portal/vendor/packages",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "portal",
+                                "vendor",
+                                "packages"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Packages",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/portal/vendor/packages",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "portal",
+                                "vendor",
+                                "packages"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Packages By Service",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/portal/vendor/packages?serviceName=Catering",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "portal",
+                                "vendor",
+                                "packages"
+                            ],
+                            "query": [
+                                {
+                                    "key": "serviceName",
+                                    "value": "Catering"
+                                }
                             ]
                         }
                     },
@@ -239,6 +357,37 @@
                     "response": []
                 },
                 {
+                    "name": "Get All Offers (Portal)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/portal/offers/all?status=active",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "portal",
+                                "offers",
+                                "all"
+                            ],
+                            "query": [
+                                {
+                                    "key": "status",
+                                    "value": "active"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
                     "name": "Create Offer",
                     "request": {
                         "method": "POST",
@@ -250,7 +399,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"startDate\": \"2024-06-01\",\n    \"endDate\": \"2024-08-31\",\n    \"discountPercentage\": 20,\n    \"description\": \"Flat 20% off on all services for summer weddings.\"\n}",
+                            "raw": "{\n    \"startDate\": \"2026-06-01\",\n    \"endDate\": \"2026-08-31\",\n    \"discountPercentage\": 20,\n    \"description\": \"Flat 20% off on all services for summer weddings.\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -426,7 +575,7 @@
                             }
                         },
                         {
-                            "name": "Create Upcoming Event",
+                    "name": "Create Tasting Menu Event",
                             "request": {
                                 "method": "POST",
                                 "header": [
@@ -437,7 +586,7 @@
                                 ],
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"eventName\": \"Summer Wedding Trial\",\n    \"eventDate\": \"2024-07-20\",\n    \"eventTime\": \"12:00 PM\",\n    \"eventVenueAddress\": \"Green Garden, City\",\n    \"contactNumber\": \"+1234567890\",\n    \"trialMenu\": [\n        {\n            \"dishName\": \"Chicken Pasta\",\n            \"dishType\": \"Non-Veg\",\n            \"cuisineType\": \"Italian\",\n            \"price\": 120\n        },\n        {\n            \"dishName\": \"Veg Korma\",\n            \"dishType\": \"Veg\",\n            \"cuisineType\": \"Indian\",\n            \"price\": 100\n        }\n    ]\n}",
+                                "raw": "{\n    \"eventName\": \"Summer Wedding Tasting\",\n    \"eventDate\": \"2026-07-20\",\n    \"eventTime\": \"12:00 PM\",\n    \"eventVenueAddress\": \"Green Garden, City\",\n    \"contactNumber\": \"+1234567890\",\n    \"trialMenu\": [\n        {\n            \"dishName\": \"Chicken Pasta\",\n            \"dishType\": \"Non-Veg\",\n            \"cuisineType\": \"Italian\",\n            \"price\": 120\n        },\n        {\n            \"dishName\": \"Veg Korma\",\n            \"dishType\": \"Veg\",\n            \"cuisineType\": \"Indian\",\n            \"price\": 100\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -445,7 +594,7 @@
                                     }
                                 },
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/portal/catering/upcoming-events",
+                                "raw": "{{baseUrl}}/api/portal/catering/tasting-menu",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -453,13 +602,13 @@
                                         "api",
                                         "portal",
                                         "catering",
-                                        "upcoming-events"
+                                        "tasting-menu"
                                     ]
                                 }
                             }
                         },
                         {
-                            "name": "Get Upcoming Events",
+                    "name": "Get Tasting Menu Events",
                             "request": {
                                 "method": "GET",
                                 "header": [
@@ -469,7 +618,7 @@
                                     }
                                 ],
                                 "url": {
-                                    "raw": "{{baseUrl}}/api/portal/catering/upcoming-events",
+                                "raw": "{{baseUrl}}/api/portal/catering/tasting-menu",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -477,7 +626,7 @@
                                         "api",
                                         "portal",
                                         "catering",
-                                        "upcoming-events"
+                                        "tasting-menu"
                                     ]
                                 }
                             }

@@ -4,6 +4,27 @@ const db = getFirestore();
 const admin = getAdmin();
 const bucket = admin.storage().bucket();
 const vendorsCollection = db.collection('vendors');
+const vendorPackagesCollection = db.collection('vendorPackages');
+
+const normalizeAdvertiseForVendor = async (uid, vendorData) => {
+    if (!vendorData) return vendorData;
+
+    const advertiseUntil = vendorData.advertiseUntil;
+    const untilMs = advertiseUntil && typeof advertiseUntil.toDate === 'function'
+        ? advertiseUntil.toDate().getTime()
+        : (advertiseUntil ? new Date(advertiseUntil).getTime() : null);
+
+    if (vendorData.Advertise === true && untilMs && Number.isFinite(untilMs) && Date.now() > untilMs) {
+        await vendorsCollection.doc(uid).update({
+            Advertise: false,
+            advertiseUntil: null,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+        return { ...vendorData, Advertise: false, advertiseUntil: null };
+    }
+
+    return vendorData;
+};
 
 const PREDEFINED_BANKS = [
     { id: 'sbi', name: 'State bank' },
@@ -30,7 +51,7 @@ const getVendorProfile = async (req, res) => {
             });
         }
 
-        const vendorData = doc.data();
+        const vendorData = await normalizeAdvertiseForVendor(uid, doc.data());
 
         // Remove sensitive data if necessary (though usually vendor sees their own data)
         // const { password, ...safeData } = vendorData; 
@@ -53,6 +74,37 @@ const getVendorProfile = async (req, res) => {
         res.status(500).json({
             status: 'error',
             message: 'Failed to fetch vendor profile',
+            error: error.message
+        });
+    }
+};
+
+const enableAdvertise = async (req, res) => {
+    try {
+        const { uid } = req.user;
+
+        const now = Date.now();
+        const advertiseUntil = new Date(now + 24 * 60 * 60 * 1000);
+
+        await vendorsCollection.doc(uid).set({
+            Advertise: true,
+            advertiseUntil: admin.firestore.Timestamp.fromDate(advertiseUntil),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+
+        res.json({
+            status: 'success',
+            message: 'Advertise enabled for 24 hours',
+            data: {
+                Advertise: true,
+                advertiseUntil: advertiseUntil.toISOString()
+            }
+        });
+    } catch (error) {
+        console.error('Error enabling advertise:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to enable advertise',
             error: error.message
         });
     }
@@ -246,11 +298,142 @@ const updateBankDetails = async (req, res) => {
 };
 
 
+const createVendorPackage = async (req, res) => {
+    try {
+        const { uid } = req.user;
+        const { serviceName, packageName, price, baseGuestCount, description } = req.body;
+
+        if (!serviceName || !packageName || price === undefined) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'serviceName, packageName and price are required'
+            });
+        }
+
+        if (serviceName === 'Bawarchi' && (baseGuestCount === undefined || baseGuestCount === null)) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'baseGuestCount is required when serviceName is Bawarchi'
+            });
+        }
+
+        const numericPrice = Number(price);
+        if (Number.isNaN(numericPrice) || numericPrice < 0) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'price must be a non-negative number'
+            });
+        }
+
+        let numericBaseGuestCount = null;
+        if (baseGuestCount !== undefined && baseGuestCount !== null) {
+            numericBaseGuestCount = Number(baseGuestCount);
+            if (Number.isNaN(numericBaseGuestCount) || numericBaseGuestCount <= 0) {
+                return res.status(400).json({
+                    status: 'error',
+                    message: 'baseGuestCount must be a positive number'
+                });
+            }
+        }
+
+        let descriptionArray = [];
+        if (Array.isArray(description)) {
+            descriptionArray = description.map(String);
+        } else if (typeof description === 'string' && description.trim()) {
+            try {
+                const parsed = JSON.parse(description);
+                if (Array.isArray(parsed)) {
+                    descriptionArray = parsed.map(String);
+                } else {
+                    descriptionArray = [description.trim()];
+                }
+            } catch {
+                descriptionArray = [description.trim()];
+            }
+        }
+
+        const now = new Date().toISOString();
+        const payload = {
+            vendorId: uid,
+            serviceName,
+            packageName,
+            price: numericPrice,
+            description: descriptionArray,
+            createdAt: now,
+            updatedAt: now
+        };
+
+        if (numericBaseGuestCount !== null) {
+            payload.baseGuestCount = numericBaseGuestCount;
+        }
+
+        const docRef = await vendorPackagesCollection.add(payload);
+
+        res.status(201).json({
+            status: 'success',
+            message: 'Package created successfully',
+            data: {
+                id: docRef.id,
+                ...payload
+            }
+        });
+    } catch (error) {
+        console.error('Error creating vendor package:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to create package',
+            error: error.message
+        });
+    }
+};
+
+const getVendorPackages = async (req, res) => {
+    try {
+        const { uid } = req.user;
+        const { serviceName } = req.query;
+        const snapshot = await vendorPackagesCollection
+            .where('vendorId', '==', uid)
+            .get();
+
+        let packages = snapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }));
+
+        if (serviceName) {
+            packages = packages.filter(p => p.serviceName === serviceName);
+        }
+
+        packages.sort((a, b) => {
+            const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return bTime - aTime;
+        });
+
+        res.json({
+            status: 'success',
+            count: packages.length,
+            data: packages
+        });
+    } catch (error) {
+        console.error('Error fetching vendor packages:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to fetch packages',
+            error: error.message
+        });
+    }
+};
+
+
 module.exports = {
     getVendorProfile,
     updateVendorProfile,
     updateProfileImage,
     logoutVendor,
     getPredefinedBanks,
-    updateBankDetails
+    updateBankDetails,
+    enableAdvertise,
+    createVendorPackage,
+    getVendorPackages
 };

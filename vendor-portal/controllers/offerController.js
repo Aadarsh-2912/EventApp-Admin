@@ -1,8 +1,34 @@
-const { getFirestore } = require('../config/firebase');
+const { getFirestore, admin } = require('../config/firebase');
 
 const db = getFirestore();
 const offersCollection = db.collection('offers');
 const vendorsCollection = db.collection('vendors');
+
+const parseOfferExpiryDate = (endDateRaw) => {
+    if (!endDateRaw || typeof endDateRaw !== 'string') return null;
+    const endDate = endDateRaw.trim();
+    if (!endDate) return null;
+
+    // Accept DD/MM/YYYY (treat as end-of-day UTC)
+    const dmy = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(endDate);
+    if (dmy) {
+        const [, dd, mm, yyyy] = dmy;
+        const date = new Date(Date.UTC(Number(yyyy), Number(mm) - 1, Number(dd), 23, 59, 59, 999));
+        return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    // Accept YYYY-MM-DD (treat as end-of-day UTC)
+    const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(endDate);
+    if (ymd) {
+        const [, yyyy, mm, dd] = ymd;
+        const date = new Date(Date.UTC(Number(yyyy), Number(mm) - 1, Number(dd), 23, 59, 59, 999));
+        return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    // Fallback: ISO8601 or any JS-parseable datetime string
+    const date = new Date(endDate);
+    return Number.isNaN(date.getTime()) ? null : date;
+};
 
 // Helper to map service category names to collection names
 const getServiceCollectionName = (serviceCategory) => {
@@ -72,6 +98,14 @@ const createOffer = async (req, res) => {
             console.warn(`Could not map service category '${serviceCategory}' to a collection for vendor ${uid}`);
         }
 
+        const expiryDate = parseOfferExpiryDate(endDate);
+        if (!expiryDate) {
+            return res.status(400).json({
+                status: 'error',
+                message: 'Invalid endDate. Use ISO datetime, YYYY-MM-DD, or DD/MM/YYYY.'
+            });
+        }
+
         // 4. Create Offer Object
         const offerData = {
             vendorId: uid,
@@ -85,6 +119,9 @@ const createOffer = async (req, res) => {
             endDate: endDate,
             discountPercentage: Number(discountPercentage),
             description: description,
+
+            // For Firestore TTL: enable TTL on this field in Firebase console to auto-delete after expiry.
+            expiresAt: admin.firestore.Timestamp.fromDate(expiryDate),
 
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
@@ -140,7 +177,41 @@ const getVendorOffers = async (req, res) => {
     }
 };
 
+const getAllOffers = async (req, res) => {
+    try {
+        const { status } = req.query;
+
+        let query = offersCollection;
+        if (status && typeof status === 'string' && status.trim()) {
+            query = query.where('status', '==', status.trim());
+        }
+
+        const snapshot = await query.get();
+
+        const offers = snapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }));
+
+        // Sort in-memory to avoid requiring an index
+        offers.sort((a, b) => {
+            const dateA = a.createdAt ? new Date(a.createdAt) : 0;
+            const dateB = b.createdAt ? new Date(b.createdAt) : 0;
+            return dateB - dateA;
+        });
+
+        res.json({
+            status: 'success',
+            count: offers.length,
+            data: offers
+        });
+    } catch (error) {
+        res.status(500).json({ status: 'error', message: error.message });
+    }
+};
+
 module.exports = {
     createOffer,
-    getVendorOffers
+    getVendorOffers,
+    getAllOffers
 };

@@ -20,6 +20,29 @@
             "name": "Auth",
             "item": [
                 {
+                    "name": "Logout",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/logout",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "logout"
+                            ]
+                        }
+                    }
+                },
+                {
                     "name": "Get Profile",
                     "request": {
                         "method": "GET",
@@ -239,6 +262,68 @@
                     }
                 },
                 {
+                    "name": "Create Vendor Review",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"rating\": 5,\n    \"reviewDescription\": \"Amazing experience, very professional and on time.\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/vendors/:id/reviews",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "vendors",
+                                ":id",
+                                "reviews"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "id",
+                                    "value": "VENDOR_ID"
+                                }
+                            ]
+                        }
+                    },
+                    "description": "Create a review for the specified vendor. Requires a valid bearer token and at least one confirmed booking with this vendor."
+                },
+                {
+                    "name": "Get Vendor Reviews",
+                    "request": {
+                        "method": "GET",
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/vendors/:id/reviews",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "vendors",
+                                ":id",
+                                "reviews"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "id",
+                                    "value": "VENDOR_ID"
+                                }
+                            ]
+                        }
+                    },
+                    "description": "Fetch all reviews for the specified vendor. Returns newest reviews first."
+                },
+                {
                     "name": "Check Availability",
                     "request": {
                         "method": "GET",
@@ -286,7 +371,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": true,\n    \"services\": [\"Venue\"],\n    \"venueDetails\": {\n        \"vendorId\": \"venue_uuid_ruhana_123\",\n        \"businessName\": \"Ruhana Celebrations\",\n        \"eventType\": \"Wedding\",\n        \"guestCount\": 350,\n        \"basePrice\": 80000,\n        \"selectedAddOns\": [\n            { \"name\": \"Themed stage decoration\", \"price\": 12000 },\n            { \"name\": \"Miscellaneous services\", \"price\": 4000 }\n        ],\n        \"totalAmount\": 96000,\n        \"specialRequests\": \"Needs additional lighting near the entrance.\"\n    }\n}"
+                            "raw": "{\n    \"eventDate\": \"2025-06-26\",\n    \"eventType\": \"Wedding\",\n    \"eventTime\": \"10:00 AM\",\n    \"guestCount\": 500,\n    \"budget\": 1000000,\n    \"religion\": \"Muslim\",\n    \"isPaid\": true,\n    \"razorpayPaymentId\": \"pay_XXXXXXXXXXXXXX\",\n    \"razorpayOrderId\": \"order_XXXXXXXXXXXXXX\",\n    \"razorpaySignature\": \"generated_signature_here\",\n    \"services\": [\"Venue\"],\n    \"venueDetails\": {\n        \"vendorId\": \"venue_uuid_ruhana_123\",\n        \"businessName\": \"Ruhana Celebrations\",\n        \"eventType\": \"Wedding\",\n        \"guestCount\": 350,\n        \"basePrice\": 80000,\n        \"selectedAddOns\": [\n            { \"name\": \"Themed stage decoration\", \"price\": 12000 },\n            { \"name\": \"Miscellaneous services\", \"price\": 4000 }\n        ],\n        \"totalAmount\": 96000,\n        \"specialRequests\": \"Needs additional lighting near the entrance.\"\n    }\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/user/bookings",
@@ -781,6 +866,116 @@
                             ]
                         },
                         "description": "Fetch booking history for the currently authenticated user using the collection-level bearer token ({{idToken}})."
+                    }
+                },
+                {
+                    "name": "Get User Payment History",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/bookings/payments/history",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "bookings",
+                                "payments",
+                                "history"
+                            ]
+                        },
+                        "description": "Fetch payment history for the authenticated user. Returns bookings where paymentStatus is not 'pending', including Razorpay details when available."
+                    }
+                },
+                {
+                    "name": "Cancel Booking (Group or Individual)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"groupId\": \"GRP_ID_OPTIONAL\",\n    \"bookingId\": \"BOOKING_ID_OPTIONAL\",\n    \"reason\": \"Change of plans\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/bookings/cancel",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "bookings",
+                                "cancel"
+                            ]
+                        },
+                        "description": "Cancel either a single booking (via bookingId) or all bookings in a group (via groupId) for the authenticated user. At least one of groupId or bookingId is required; reason is optional."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Food Tasting",
+            "item": [
+                {
+                    "name": "Initiate Food Tasting",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"vendorId\": \"catering_vendor_id\",\n  \"packageId\": \"tasting_package_id\",\n  \"deliveryDate\": \"2026-09-28\",\n  \"deliveryAddress\": \"Full address...\",\n  \"specialInstructions\": \"No peanuts, please.\",\n  \"pricing\": {\n    \"tastingPackageAmount\": 759,\n    \"deliveryFee\": 99\n  }\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/tasting/initiate",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "tasting",
+                                "initiate"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Create Food Tasting Order",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"vendorId\": \"catering_vendor_id\",\n  \"packageId\": \"tasting_package_id\",\n  \"deliveryDate\": \"2026-09-28\",\n  \"deliveryAddress\": \"Full address...\",\n  \"specialInstructions\": \"No peanuts, please.\",\n  \"pricing\": {\n    \"tastingPackageAmount\": 759,\n    \"deliveryFee\": 99\n  },\n  \"razorpayPaymentId\": \"pay_XXXXXXXXXXXXXX\",\n  \"razorpayOrderId\": \"order_XXXXXXXXXXXXXX\",\n  \"razorpaySignature\": \"generated_signature_here\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/tasting",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "tasting"
+                            ]
+                        }
                     }
                 }
             ]

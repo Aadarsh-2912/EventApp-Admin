@@ -1,4 +1,5 @@
 const { getFirestore } = require('../config/firebase');
+const { v4: uuidv4 } = require('uuid');
 
 // Mock data definitions (moved out for reuse)
 const MOCK_VENDORS = {
@@ -578,11 +579,118 @@ const getVendorsByService = async (req, res) => {
     }
 };
 
+// Create a review for a vendor by an authenticated user
+const createVendorReview = async (req, res) => {
+    try {
+        const db = getFirestore();
+        const userId = req.user && req.user.uid;
+        const { vendorId } = req.params;
+        const { rating, reviewDescription } = req.body;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'Unauthorized: User ID not found in token' });
+        }
+
+        if (!vendorId) {
+            return res.status(400).json({ error: 'Missing vendorId in path' });
+        }
+
+        const numericRating = Number(rating);
+        if (!numericRating || numericRating < 1 || numericRating > 5) {
+            return res.status(400).json({ error: 'Rating must be a number between 1 and 5' });
+        }
+
+        if (!reviewDescription || typeof reviewDescription !== 'string' || !reviewDescription.trim()) {
+            return res.status(400).json({ error: 'Review description is required' });
+        }
+
+        // Optional: ensure user has at least one confirmed booking with this vendor
+        const bookingsSnapshot = await db
+            .collection('bookings')
+            .where('userId', '==', userId)
+            .where('vendorId', '==', vendorId)
+            .where('status', '==', 'confirmed')
+            .limit(1)
+            .get();
+
+        if (bookingsSnapshot.empty) {
+            return res.status(403).json({
+                error: 'Forbidden: You can only review vendors you have a confirmed booking with'
+            });
+        }
+
+        const now = new Date().toISOString();
+        const reviewId = uuidv4();
+
+        const reviewData = {
+            id: reviewId,
+            vendorId,
+            userId,
+            rating: numericRating,
+            reviewDescription: reviewDescription.trim(),
+            createdAt: now,
+            updatedAt: now
+        };
+
+        await db.collection('vendorReviews').doc(reviewId).set(reviewData);
+
+        res.status(201).json({
+            status: 'success',
+            message: 'Review submitted successfully',
+            data: reviewData
+        });
+    } catch (error) {
+        console.error('Error creating vendor review:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+// Get all reviews for a vendor
+const getVendorReviews = async (req, res) => {
+    try {
+        const db = getFirestore();
+        const { vendorId } = req.params;
+
+        if (!vendorId) {
+            return res.status(400).json({ error: 'Missing vendorId in path' });
+        }
+
+        const snapshot = await db
+            .collection('vendorReviews')
+            .where('vendorId', '==', vendorId)
+            .get();
+
+        let reviews = snapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }));
+
+        // Sort newest first without requiring a Firestore index
+        reviews.sort((a, b) => {
+            const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return bTime - aTime;
+        });
+
+        res.status(200).json({
+            status: 'success',
+            count: reviews.length,
+            vendorId,
+            data: reviews
+        });
+    } catch (error) {
+        console.error('Error fetching vendor reviews:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
 
 module.exports = {
     checkAvailability,
     getVendorDetails,
     getVendorBookingOptions,
     getVendorMenu,
-    getVendorsByService
+    getVendorsByService,
+    createVendorReview,
+    getVendorReviews
 };
