@@ -24,7 +24,10 @@ router.get('/group/:groupId', bookingController.getBookingsByGroup);
 // Route to initiate booking and get summary (pre-payment)
 router.post('/initiate', bookingController.initiateBooking);
 
-// Universal route to confirm payment (Group or Individual via body)
+// Route to confirm payment
 router.post('/confirm-payment', bookingController.confirmPayment);
+
+// Route to download invoice for a booking
+router.get('/:bookingId/invoice', bookingController.downloadInvoice);
 
 module.exports = router;

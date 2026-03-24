@@ -1016,6 +1016,32 @@
                         },
                         "description": "Cancel either a single booking (via bookingId) or all bookings in a group (via groupId) for the authenticated user. At least one of groupId or bookingId is required; reason is optional."
                     }
+                },
+                {
+                    "name": "Download Booking Invoice",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/bookings/:bookingId/invoice",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "bookings",
+                                ":bookingId",
+                                "invoice"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "bookingId",
+                                    "value": "BOOKING_ID"
+                                }
+                            ]
+                        }
+                    }
                 }
             ]
         },

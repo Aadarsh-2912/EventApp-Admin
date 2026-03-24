@@ -389,7 +389,15 @@ const getBookingsByGroup = async (req, res) => {
         }
 
         const snapshot = await db.collection('bookings').where('bookingGroupId', '==', groupId).get();
-        const bookings = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const bookings = snapshot.docs.map(doc => {
+            const data = doc.data();
+            const baseUrl = `${req.protocol}://${req.get('host')}`;
+            return {
+                id: doc.id,
+                ...data,
+                invoiceUrl: `${baseUrl}/api/user/bookings/${doc.id}/invoice`
+            };
+        });
 
         res.json({
             status: 'success',
@@ -417,10 +425,15 @@ const getUserBookingHistory = async (req, res) => {
             .where('userId', '==', userId)
             .get();
 
-        let bookings = snapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data(),
-        }));
+        const baseUrl = `${req.protocol}://${req.get('host')}`;
+        let bookings = snapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                id: doc.id,
+                ...data,
+                invoiceUrl: `${baseUrl}/api/user/bookings/${doc.id}/invoice`
+            };
+        });
 
         // Sort in-memory by createdAt (newest first) to avoid Firestore composite index issues
         bookings.sort((a, b) => {
@@ -948,6 +961,173 @@ const getAllTastingMenus = async (req, res) => {
     }
 };
 
+/**
+ * GET /api/user/bookings/:bookingId/invoice
+ * Generates a premium HTML invoice for the specified booking
+ */
+const downloadInvoice = async (req, res) => {
+    try {
+        const { bookingId } = req.params;
+        const { uid } = req.user;
+
+        const bookingRef = db.collection('bookings').doc(bookingId);
+        const bookingDoc = await bookingRef.get();
+
+        if (!bookingDoc.exists) {
+            return res.status(404).json({ error: 'Booking not found' });
+        }
+
+        const booking = bookingDoc.data();
+
+        // 🛡️ Security Check: Ensure user owns this booking
+        if (booking.userId !== uid) {
+            return res.status(403).json({ error: 'Unauthorized to access this invoice' });
+        }
+
+        // 🏗️ Fetch User and Vendor Details for Invoice
+        const [userDoc, vendorDoc] = await Promise.all([
+            db.collection('users').doc(booking.userId).get(),
+            db.collection('vendors').doc(booking.vendorId).get()
+        ]);
+
+        const userData = userDoc.exists ? userDoc.data() : { name: 'Valued Customer', email: '', phoneNumber: '' };
+        const vendorData = vendorDoc.exists ? vendorDoc.data() : { businessName: 'Our Partner Vendor', businessEmail: '', businessPhoneNumber: '' };
+
+        // 🎨 Premium HTML Template
+        const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice - ${bookingId.slice(0, 8)}</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; color: #333; background-color: #f9fafb; }
+        .invoice-box { max-width: 800px; margin: 40px auto; padding: 40px; background: #fff; box-shadow: 0 10px 25px rgba(0,0,0,0.05); border-radius: 12px; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; padding-bottom: 20px; border-bottom: 2px solid #f3f4f6; }
+        .logo { font-size: 28px; font-weight: 800; color: #1e40af; letter-spacing: -1px; }
+        .title { font-size: 32px; font-weight: 300; color: #6b7280; text-transform: uppercase; }
+        .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 40px; }
+        .section-title { font-size: 14px; font-weight: 700; color: #9ca3af; text-transform: uppercase; margin-bottom: 12px; }
+        .info-p { margin: 4px 0; font-size: 15px; line-height: 1.5; }
+        .status-badge { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; background: #dcfce7; color: #166534; }
+        .table { width: 100%; border-collapse: collapse; margin-bottom: 40px; }
+        .table th { text-align: left; padding: 12px; border-bottom: 2px solid #f3f4f6; color: #6b7280; font-size: 13px; text-transform: uppercase; }
+        .table td { padding: 16px 12px; border-bottom: 1px solid #f9fafb; font-size: 15px; }
+        .totals-section { display: flex; justify-content: flex-end; }
+        .totals-table { width: 300px; }
+        .totals-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 15px; }
+        .totals-row.grand-total { font-size: 20px; font-weight: 700; color: #1e40af; border-top: 2px solid #f3f4f6; margin-top: 12px; padding-top: 16px; }
+        .footer { text-align: center; margin-top: 60px; color: #9ca3af; font-size: 13px; }
+        @media print { .invoice-box { box-shadow: none; margin: 0; padding: 20px; } body { background: #fff; } }
+    </style>
+</head>
+<body>
+    <div class="invoice-box">
+        <div class="header">
+            <div class="logo">EventApp</div>
+            <div class="title">Invoice</div>
+        </div>
+
+        <div class="details-grid">
+            <div>
+                <div class="section-title">Billed To</div>
+                <p class="info-p"><strong>${userData.name}</strong></p>
+                <p class="info-p">${userData.email || 'N/A'}</p>
+                <p class="info-p">${userData.phoneNumber || ''}</p>
+            </div>
+            <div style="text-align: right;">
+                <div class="section-title">Invoice Details</div>
+                <p class="info-p">No: <strong>${bookingId.slice(0, 8).toUpperCase()}</strong></p>
+                <p class="info-p">Date: ${new Date().toLocaleDateString()}</p>
+                <p class="info-p">Booking Status: <span class="status-badge">${booking.status || 'Confirmed'}</span></p>
+            </div>
+        </div>
+
+        <div class="details-grid">
+            <div>
+                <div class="section-title">Service Provider</div>
+                <p class="info-p"><strong>${vendorData.businessName}</strong></p>
+                <p class="info-p">${vendorData.businessEmail || ''}</p>
+                <p class="info-p">${vendorData.businessPhoneNumber || ''}</p>
+                <p class="info-p">${vendorData.businessAddress ? vendorData.businessAddress.address : ''}</p>
+            </div>
+            <div style="text-align: right;">
+                <div class="section-title">Event Context</div>
+                <p class="info-p">Service: <strong>${booking.category}</strong></p>
+                <p class="info-p">Event Date: ${booking.eventDate}</p>
+                <p class="info-p">Event Type: ${booking.eventType || 'N/A'}</p>
+            </div>
+        </div>
+
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th style="text-align: center;">Qty</th>
+                    <th style="text-align: right;">Price</th>
+                    <th style="text-align: right;">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>${booking.category} Services</strong><br><small style="color:#9ca3af">Service Booking Fee</small></td>
+                    <td style="text-align: center;">1</td>
+                    <td style="text-align: right;">₹${(booking.pricing?.subtotal || 0).toLocaleString()}</td>
+                    <td style="text-align: right;">₹${(booking.pricing?.subtotal || 0).toLocaleString()}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="totals-section">
+            <div class="totals-table">
+                <div class="totals-row">
+                    <span>Subtotal</span>
+                    <span>₹${(booking.pricing?.subtotal || 0).toLocaleString()}</span>
+                </div>
+                ${booking.pricing?.referralDiscount > 0 ? `
+                <div class="totals-row" style="color: #166534">
+                    <span>Referral Discount</span>
+                    <span>- ₹${(booking.pricing.referralDiscount).toLocaleString()}</span>
+                </div>
+                ` : ''}
+                <div class="totals-row">
+                    <span>GST (18%)</span>
+                    <span>₹${(booking.pricing?.gst || 0).toLocaleString()}</span>
+                </div>
+                <div class="totals-row grand-total">
+                    <span>Total Paid</span>
+                    <span>₹${(booking.pricing?.totalAmount || 0).toLocaleString()}</span>
+                </div>
+                <div class="totals-row" style="margin-top: 10px; font-size: 13px; color: #6b7280">
+                    <span>Payment Status:</span>
+                    <span style="color: #166534; font-weight: 600;">Successful</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Thank you for choosing EventApp. This is a computer-generated invoice and doesn't require a physical signature.</p>
+            <p>&copy; 2026 EventApp. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+</html>
+        `;
+
+        // Set response headers to view/download
+        res.setHeader('Content-Type', 'text/html');
+        if (req.query.download === 'true') {
+            res.setHeader('Content-Disposition', 'attachment; filename=invoice_' + bookingId.slice(0, 8) + '.html');
+        }
+        res.send(html);
+
+    } catch (error) {
+        console.error('Error generating invoice:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
 module.exports = {
     createBooking,
     initiateBooking,
@@ -960,4 +1140,5 @@ module.exports = {
     createTastingOrder,
     confirmTastingPayment,
     getAllTastingMenus,
+    downloadInvoice
 };
