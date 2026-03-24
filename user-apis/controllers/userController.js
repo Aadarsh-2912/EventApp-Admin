@@ -88,10 +88,10 @@ const logoutUser = async (req, res) => {
 const signupInitiate = async (req, res) => {
     try {
         const db = getFirestore();
-        const { email, name, phoneNumber, dateOfBirth, password } = req.body;
+        const { email, name, phoneNumber, dateOfBirth } = req.body;
 
-        if (!email || !name || !phoneNumber || !password) {
-            return res.status(400).json({ status: 'error', message: 'Email, name, phone number, and password are required' });
+        if (!email || !name || !phoneNumber) {
+            return res.status(400).json({ status: 'error', message: 'Email, name, and phone number are required' });
         }
 
         const formattedPhone = formatPhoneNumber(phoneNumber);
@@ -121,7 +121,6 @@ const signupInitiate = async (req, res) => {
             name,
             phoneNumber: formattedPhone,
             dateOfBirth: dateOfBirth || null,
-            password, // Stored temporarily to be set in Firebase Auth upon verification
             profileImage: profileImageUrl,
             role: 'user',
             permissions: {
@@ -186,16 +185,13 @@ const signupVerify = async (req, res) => {
             return res.status(400).json({ status: 'error', message: 'Phone number mismatch.' });
         }
 
-        // 4. Set Custom Claims (Enforce User Role) and Update Password in Auth
+        // 4. Set Custom Claims (Enforce User Role) and Update Profile in Auth
         await auth.setCustomUserClaims(uid, { role: 'user' });
 
-        if (userData.password) {
-            await auth.updateUser(uid, {
-                password: userData.password,
-                displayName: userData.name,
-                email: userData.email
-            });
-        }
+        await auth.updateUser(uid, {
+            displayName: userData.name,
+            email: userData.email
+        });
 
         // 5. Save to Firestore users collection
         const finalUserData = {
@@ -230,44 +226,61 @@ const signupVerify = async (req, res) => {
 
 
 // Unified Login Endpoint
+/**
+ * @route   POST /api/user/login/initiate
+ * @desc    Initiate user login (Check account exists)
+ */
+const loginInitiate = async (req, res) => {
+    try {
+        const db = getFirestore();
+        const { phoneNumber } = req.body;
+
+        if (!phoneNumber) {
+            return res.status(400).json({ status: 'error', message: 'Phone number is required' });
+        }
+
+        const formattedPhone = formatPhoneNumber(phoneNumber);
+
+        // Check if user exists
+        const snapshot = await db.collection('users').where('phoneNumber', '==', formattedPhone).limit(1).get();
+        if (snapshot.empty) {
+            return res.status(404).json({ status: 'error', message: 'No account found with this phone number. Please sign up first.' });
+        }
+
+        res.json({
+            status: 'success',
+            message: 'Account exists. Please proceed with Firebase SMS verification.'
+        });
+
+    } catch (error) {
+        console.error('Login initiation failed:', error);
+        res.status(500).json({ status: 'error', message: error.message });
+    }
+};
+
+/**
+ * @route   POST /api/user/login/verify
+ * @desc    Verify ID Token and login
+ */
 const login = async (req, res) => {
     try {
         const db = getFirestore();
         const auth = getAuth();
-        const { email, password, idToken } = req.body;
+        const { idToken } = req.body;
 
-        let uid;
-        let decodedToken;
-
-        // 1. Handle Authentication
-        if (idToken) {
-            // Option A: Client-side already logged in, sent token
-            try {
-                decodedToken = await auth.verifyIdToken(idToken);
-                uid = decodedToken.uid;
-            } catch (e) {
-                return res.status(401).json({ status: 'error', message: 'Invalid or expired ID Token', error: e.message });
-            }
-        } else if (email && password) {
-            // Option B: Backend-side Email/Password login via REST API
-            const apiKey = process.env.FIREBASE_WEB_API_KEY;
-            if (!apiKey) {
-                return res.status(500).json({ status: 'error', message: 'Backend not configured for password sign-in' });
-            }
-
-            try {
-                const response = await axios.post(
-                    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`,
-                    { email, password, returnSecureToken: true }
-                );
-                uid = response.data.localId;
-            } catch (e) {
-                const errMsg = e.response?.data?.error?.message || e.message;
-                return res.status(401).json({ status: 'error', message: 'Invalid email or password', details: errMsg });
-            }
-        } else {
-            return res.status(400).json({ status: 'error', message: 'Email/Password or ID Token is required' });
+        if (!idToken) {
+            return res.status(400).json({ status: 'error', message: 'Firebase ID Token is required' });
         }
+
+        // 1. Verify Token
+        let decodedToken;
+        try {
+            decodedToken = await auth.verifyIdToken(idToken);
+        } catch (e) {
+            return res.status(401).json({ status: 'error', message: 'Invalid or expired Firebase ID Token', error: e.message });
+        }
+
+        const { uid } = decodedToken;
 
         // 2. Retrieve User Data
         const userDoc = await db.collection('users').doc(uid).get();
@@ -275,8 +288,8 @@ const login = async (req, res) => {
             return res.status(404).json({ status: 'error', message: 'User profile not found. Please sign up first.' });
         }
 
-        // 3. Ensure Custom Claims (if token was verified)
-        if (decodedToken && decodedToken.role !== 'user') {
+        // 3. Ensure Custom Claims
+        if (decodedToken.role !== 'user') {
             await auth.setCustomUserClaims(uid, { role: 'user' });
         }
 
@@ -372,6 +385,7 @@ module.exports = {
     logoutUser,
     signupInitiate,
     signupVerify,
+    loginInitiate,
     login,
     updatePermissions,
     deleteUserAccount

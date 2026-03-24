@@ -14,6 +14,7 @@ const upload = multer({
 // Auth Routes (Vendor-Pattern/Two-Step)
 router.post('/signup/initiate', upload.single('profileImage'), userController.signupInitiate);
 router.post('/signup/verify', userController.signupVerify);
+router.post('/login/initiate', userController.loginInitiate);
 router.post('/login', userController.login);
 
 // Logout (Protected)

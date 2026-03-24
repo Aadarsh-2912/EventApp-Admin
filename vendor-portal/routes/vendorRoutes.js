@@ -8,6 +8,7 @@ const {
     getPredefinedBanks,
     updateBankDetails,
     enableAdvertise,
+    confirmAdvertisePayment,
     createVendorPackage,
     getVendorPackages,
     getVendorPayTrack,
@@ -42,8 +43,11 @@ router.get('/profile/bank/predefined', getPredefinedBanks);
 // PATCH /api/portal/vendor/profile/bank - Update bank details
 router.patch('/profile/bank', updateBankDetails);
 
-// POST /api/portal/vendor/advertise - Enable advertise for 24 hours
+// POST /api/portal/vendor/advertise - Enable advertise (Step 1: Create Order)
 router.post('/advertise', enableAdvertise);
+
+// POST /api/portal/vendor/advertise/confirm - Confirm advertisement payment (Step 2: Verify)
+router.post('/advertise/confirm', confirmAdvertisePayment);
 
 // POST /api/portal/vendor/packages - Create a new package
 router.post('/packages', createVendorPackage);

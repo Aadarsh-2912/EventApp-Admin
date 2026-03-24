@@ -210,15 +210,23 @@
                     "response": []
                 },
                 {
-                    "name": "Enable Advertise (24h)",
+                    "name": "Enable Advertise (Create Order)",
                     "request": {
                         "method": "POST",
                         "header": [
                             {
                                 "key": "Authorization",
                                 "value": "Bearer {{idToken}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
                             }
                         ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"description\": \"Premium Photography for Weddings\"\n}"
+                        },
                         "url": {
                             "raw": "{{baseUrl}}/api/portal/vendor/advertise",
                             "host": [
@@ -229,6 +237,40 @@
                                 "portal",
                                 "vendor",
                                 "advertise"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Confirm Advertise Payment",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"razorpay_order_id\": \"order_id_from_step_1\",\n    \"razorpay_payment_id\": \"pay_id_from_gateway\",\n    \"razorpay_signature\": \"signature_from_gateway\",\n    \"description\": \"Premium Photography for Weddings\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/portal/vendor/advertise/confirm",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "portal",
+                                "vendor",
+                                "advertise",
+                                "confirm"
                             ]
                         }
                     },

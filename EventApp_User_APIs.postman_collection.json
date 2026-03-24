@@ -121,7 +121,7 @@
                     },
                     "item": [
                         {
-                            "name": "Login",
+                            "name": "Login Initiate",
                             "request": {
                                 "method": "POST",
                                 "header": [
@@ -132,7 +132,35 @@
                                 ],
                                 "body": {
                                     "mode": "raw",
-                                    "raw": "{\n    \"email\": \"testuser@example.com\",\n    \"password\": \"yourSecretPassword123\"\n}"
+                                    "raw": "{\n    \"phoneNumber\": \"+919876543210\"\n}"
+                                },
+                                "url": {
+                                    "raw": "{{baseUrl}}/api/user/login/initiate",
+                                    "host": [
+                                        "{{baseUrl}}"
+                                    ],
+                                    "path": [
+                                        "api",
+                                        "user",
+                                        "login",
+                                        "initiate"
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "name": "Login Verify",
+                            "request": {
+                                "method": "POST",
+                                "header": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    }
+                                ],
+                                "body": {
+                                    "mode": "raw",
+                                    "raw": "{\n    \"idToken\": \"PASTE_FIREBASE_ID_TOKEN_HERE\"\n}"
                                 },
                                 "url": {
                                     "raw": "{{baseUrl}}/api/user/login",
@@ -173,11 +201,6 @@
                                         {
                                             "key": "dateOfBirth",
                                             "value": "1995-01-01",
-                                            "type": "text"
-                                        },
-                                        {
-                                            "key": "password",
-                                            "value": "yourSecretPassword123",
                                             "type": "text"
                                         },
                                         {

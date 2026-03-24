@@ -1,10 +1,23 @@
 const { getFirestore, getAdmin } = require('../config/firebase');
+const Razorpay = require('razorpay');
+const crypto = require('crypto');
 
 const db = getFirestore();
 const admin = getAdmin();
 const bucket = admin.storage().bucket();
 const vendorsCollection = db.collection('vendors');
 const vendorPackagesCollection = db.collection('vendorPackages');
+
+const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID;
+const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET;
+
+let razorpayInstance = null;
+if (RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET) {
+    razorpayInstance = new Razorpay({
+        key_id: RAZORPAY_KEY_ID,
+        key_secret: RAZORPAY_KEY_SECRET
+    });
+}
 
 const normalizeAdvertiseForVendor = async (uid, vendorData) => {
     if (!vendorData) return vendorData;
@@ -105,30 +118,90 @@ const getVendorProfile = async (req, res) => {
 
 const enableAdvertise = async (req, res) => {
     try {
-        const { uid } = req.user;
+        const { description } = req.body;
 
+        if (!description) {
+            return res.status(400).json({ status: 'error', message: 'Description is required' });
+        }
+
+        if (!razorpayInstance) {
+            return res.status(500).json({ status: 'error', message: 'Razorpay is not configured' });
+        }
+
+        const amount = 299 * 100; // Fixed fee: ₹299 (in paise)
+        const currency = 'INR';
+
+        const order = await razorpayInstance.orders.create({
+            amount,
+            currency,
+            receipt: `advertise_${Date.now()}`
+        });
+
+        res.json({
+            status: 'success',
+            message: 'Advertisement order created. Please proceed with payment.',
+            data: {
+                orderId: order.id,
+                amount: order.amount,
+                currency: order.currency,
+                description: description
+            }
+        });
+
+    } catch (error) {
+        console.error('Error initiating advertise:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to initiate advertise',
+            error: error.message
+        });
+    }
+};
+
+const confirmAdvertisePayment = async (req, res) => {
+    try {
+        const { uid } = req.user;
+        const { razorpay_order_id, razorpay_payment_id, razorpay_signature, description } = req.body;
+
+        if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+            return res.status(400).json({ status: 'error', message: 'Missing payment signature details' });
+        }
+
+        // 1. Verify Razorpay Signature
+        const hmac = crypto.createHmac('sha256', RAZORPAY_KEY_SECRET);
+        hmac.update(razorpay_order_id + '|' + razorpay_payment_id);
+        const generatedSignature = hmac.digest('hex');
+
+        if (generatedSignature !== razorpay_signature) {
+            return res.status(400).json({ status: 'error', message: 'Invalid payment signature' });
+        }
+
+        // 2. Activate Promotion for 24 hours
         const now = Date.now();
         const advertiseUntil = new Date(now + 24 * 60 * 60 * 1000);
 
         await vendorsCollection.doc(uid).set({
             Advertise: true,
             advertiseUntil: admin.firestore.Timestamp.fromDate(advertiseUntil),
+            advertiseDescription: description || '',
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
 
         res.json({
             status: 'success',
-            message: 'Advertise enabled for 24 hours',
+            message: 'Advertise enabled successfully for 24 hours',
             data: {
                 Advertise: true,
-                advertiseUntil: advertiseUntil.toISOString()
+                advertiseUntil: advertiseUntil.toISOString(),
+                advertiseDescription: description
             }
         });
+
     } catch (error) {
-        console.error('Error enabling advertise:', error);
+        console.error('Error confirming advertisement payment:', error);
         res.status(500).json({
             status: 'error',
-            message: 'Failed to enable advertise',
+            message: 'Failed to confirm advertisement',
             error: error.message
         });
     }
@@ -563,6 +636,7 @@ module.exports = {
     getPredefinedBanks,
     updateBankDetails,
     enableAdvertise,
+    confirmAdvertisePayment,
     createVendorPackage,
     getVendorPackages,
     getVendorPayTrack,
