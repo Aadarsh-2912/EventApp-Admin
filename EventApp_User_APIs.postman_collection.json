@@ -138,12 +138,6 @@
                                             "type": "text"
                                         },
                                         {
-                                            "key": "referralCode",
-                                            "value": "VENDOR_CODE",
-                                            "type": "text",
-                                            "description": "Optional referral code from a vendor"
-                                        },
-                                        {
                                             "key": "name",
                                             "value": "Test User",
                                             "type": "text"
@@ -960,7 +954,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"vendorId\": \"catering_vendor_id\",\n  \"packageId\": \"tasting_package_id\",\n  \"deliveryDate\": \"2026-09-28\",\n  \"deliveryAddress\": \"Full address...\",\n  \"specialInstructions\": \"No peanuts, please.\",\n  \"pricing\": {\n    \"tastingPackageAmount\": 759,\n    \"deliveryFee\": 99\n  }\n}"
+                            "raw": "{\n  \"vendorId\": \"catering_vendor_id\",\n  \"packageId\": \"tasting_package_id\",\n  \"deliveryDate\": \"2026-09-28\",\n  \"deliveryAddress\": \"Full address...\",\n  \"specialInstructions\": \"No peanuts, please.\",\n  \"referralCode\": \"VENDOR_CODE\",\n  \"pricing\": {\n    \"tastingPackageAmount\": 759,\n    \"deliveryFee\": 99\n  }\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/api/user/tasting/initiate",
@@ -999,6 +993,34 @@
                                 "api",
                                 "user",
                                 "tasting"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Confirm Food Tasting Payment",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"orderId\": \"ORDER_DOC_ID\",\n  \"paymentDetails\": {\n    \"razorpayPaymentId\": \"pay_XXXXXXXXXXXXXX\",\n    \"razorpayOrderId\": \"order_XXXXXXXXXXXXXX\",\n    \"razorpaySignature\": \"generated_signature_here\",\n    \"status\": \"success\"\n  }\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/tasting/confirm-payment",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "tasting",
+                                "confirm-payment"
                             ]
                         }
                     }

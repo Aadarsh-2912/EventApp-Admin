@@ -15,5 +15,8 @@ router.get('/', bookingController.getAllTastingMenus);
 // POST /api/user/tasting - Create food tasting order after successful payment
 router.post('/', bookingController.createTastingOrder);
 
+// POST /api/user/tasting/confirm-payment - Confirm payment for food tasting order
+router.post('/confirm-payment', bookingController.confirmTastingPayment);
+
 module.exports = router;
 

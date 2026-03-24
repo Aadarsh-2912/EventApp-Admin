@@ -78,12 +78,9 @@ const createBooking = async (req, res) => {
         const bookingGroupId = groupId || `GRP-${uuidv4().slice(0, 8).toUpperCase()}`;
         const finalUserId = req.user.uid;
 
-        // Refer & Earn Logic: Apply referral if valid code exists
-        const userDoc = await db.collection('users').doc(finalUserId).get();
-        const userData = userDoc.data();
-
+        // Refer & Earn Logic: Apply referral if valid code exists in request
         let appliedReferralInfo = null;
-        const codeToVerify = req.body.referralCode || (userData.referredBy && userData.referredBy.code);
+        const codeToVerify = req.body.referralCode;
         if (codeToVerify) {
             const vendorRefSnapshot = await db.collection('vendors').where('referralCode', '==', codeToVerify.toUpperCase()).limit(1).get();
             if (!vendorRefSnapshot.empty) {
@@ -504,14 +501,11 @@ const initiateBooking = async (req, res) => {
         }
 
         const platformFee = 100;
-        const userId = req.user.uid;
-        const userDoc = await db.collection('users').doc(userId).get();
-        const userData = userDoc.data();
-
+        // Refer & Earn Logic: Check for referral code in request
         let referralDiscount = 0;
         let appliedReferralInfo = null;
 
-        const codeToVerify = req.body.referralCode || (userData.referredBy && userData.referredBy.code);
+        const codeToVerify = req.body.referralCode;
         if (codeToVerify) {
             const vendorRefSnapshot = await db.collection('vendors').where('referralCode', '==', codeToVerify.toUpperCase()).limit(1).get();
             if (!vendorRefSnapshot.empty) {
@@ -669,41 +663,47 @@ const createTastingOrder = async (req, res) => {
             razorpaySignature
         } = req.body;
 
-        if (!vendorId || !packageId || !deliveryDate) {
-            return res.status(400).json({
-                status: 'error',
-                message: 'vendorId, packageId, and deliveryDate are required'
-            });
-        }
+        const isPaid = (req.body.isPaid === true || !!(razorpayPaymentId && razorpayOrderId && razorpaySignature));
 
-        if (!razorpayPaymentId || !razorpayOrderId || !razorpaySignature) {
-            return res.status(400).json({
-                status: 'error',
-                message: 'razorpayPaymentId, razorpayOrderId, and razorpaySignature are required'
-            });
-        }
+        if (razorpayPaymentId && razorpayOrderId && razorpaySignature) {
+            if (!RAZORPAY_KEY_SECRET) {
+                return res.status(500).json({
+                    status: 'error',
+                    message: 'Razorpay secret not configured on server'
+                });
+            }
 
-        if (!RAZORPAY_KEY_SECRET) {
-            return res.status(500).json({
-                status: 'error',
-                message: 'Razorpay secret not configured on server'
-            });
-        }
+            const hmac = crypto.createHmac('sha256', RAZORPAY_KEY_SECRET);
+            hmac.update(`${razorpayOrderId}|${razorpayPaymentId}`);
+            const generatedSignature = hmac.digest('hex');
 
-        const hmac = crypto.createHmac('sha256', RAZORPAY_KEY_SECRET);
-        hmac.update(`${razorpayOrderId}|${razorpayPaymentId}`);
-        const generatedSignature = hmac.digest('hex');
-
-        if (generatedSignature !== razorpaySignature) {
-            return res.status(400).json({
-                status: 'error',
-                message: 'Invalid Razorpay signature. Payment could not be verified.'
-            });
+            if (generatedSignature !== razorpaySignature) {
+                return res.status(400).json({
+                    status: 'error',
+                    message: 'Invalid Razorpay signature. Payment could not be verified.'
+                });
+            }
         }
 
         const tastingPackageAmount = Number(pricing.tastingPackageAmount || 0);
         const deliveryFee = Number(pricing.deliveryFee || 0);
         const totalAmount = tastingPackageAmount + deliveryFee;
+
+        // Apply Referral Logic (from bookings pattern)
+        let appliedReferralInfo = null;
+        const codeToVerify = req.body.referralCode;
+        if (codeToVerify) {
+            const vendorRefSnapshot = await db.collection('vendors').where('referralCode', '==', codeToVerify.toUpperCase()).limit(1).get();
+            if (!vendorRefSnapshot.empty) {
+                appliedReferralInfo = {
+                    code: codeToVerify.toUpperCase(),
+                    referrerUid: vendorRefSnapshot.docs[0].id,
+                    type: 'vendor'
+                };
+            }
+        }
+
+        const referralDiscountValue = appliedReferralInfo ? Math.round(tastingPackageAmount * 0.02) : 0;
 
         const now = new Date().toISOString();
         const docRef = await tastingCollection.add({
@@ -715,17 +715,22 @@ const createTastingOrder = async (req, res) => {
             specialInstructions: specialInstructions || '',
             pricing: {
                 tastingPackageAmount,
+                referralDiscount: referralDiscountValue,
                 deliveryFee,
-                totalAmount
+                totalAmount: (tastingPackageAmount - referralDiscountValue) + deliveryFee
             },
-            paymentStatus: 'success',
-            paymentDetails: {
+            referredBy: appliedReferralInfo ? {
+                ...appliedReferralInfo,
+                discountAmount: referralDiscountValue
+            } : null,
+            paymentStatus: isPaid ? 'success' : 'pending',
+            paymentDetails: isPaid ? {
                 razorpayPaymentId,
                 razorpayOrderId,
                 razorpaySignature,
                 status: 'success'
-            },
-            status: 'confirmed',
+            } : null,
+            status: isPaid ? 'confirmed' : 'pending',
             createdAt: now,
             updatedAt: now
         });
@@ -755,6 +760,70 @@ const createTastingOrder = async (req, res) => {
     } catch (error) {
         console.error('Error in createTastingOrder:', error);
         res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+const confirmTastingPayment = async (req, res) => {
+    try {
+        const { orderId, paymentDetails } = req.body;
+
+        if (!orderId) {
+            return res.status(400).json({ status: 'error', message: 'Missing orderId' });
+        }
+
+        const orderRef = tastingCollection.doc(orderId);
+        const orderDoc = await orderRef.get();
+
+        if (!orderDoc.exists) {
+            return res.status(404).json({ status: 'error', message: 'Tasting order not found' });
+        }
+
+        const data = orderDoc.data();
+        if (data.paymentStatus === 'success') {
+            return res.status(200).json({ status: 'success', message: 'Payment already confirmed' });
+        }
+
+        await orderRef.update({
+            paymentStatus: 'success',
+            paymentDetails: paymentDetails || null,
+            status: 'confirmed',
+            updatedAt: new Date().toISOString()
+        });
+
+        // Referral reward logic for tastings
+        if (data.referredBy && data.referredBy.referrerUid) {
+            try {
+                const rewardAmount = data.referredBy.discountAmount || 0;
+                const vendorRef = db.collection('vendors').doc(data.referredBy.referrerUid);
+                await vendorRef.update({
+                    referralEarnings: admin.firestore.FieldValue.increment(rewardAmount),
+                    referralCount: admin.firestore.FieldValue.increment(1),
+                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                });
+
+                await db.collection('referralRewards').add({
+                    referrerUid: data.referredBy.referrerUid,
+                    referredUserId: data.userId,
+                    orderId: orderId,
+                    amount: rewardAmount,
+                    type: 'cashback_tasting',
+                    status: 'completed',
+                    createdAt: new Date().toISOString()
+                });
+            } catch (err) {
+                console.error(`Failed to process reward for vendor ${data.referredBy.referrerUid}:`, err);
+            }
+        }
+
+        res.json({
+            status: 'success',
+            message: 'Tasting order payment confirmed',
+            orderId
+        });
+
+    } catch (error) {
+        console.error('Error in confirmTastingPayment:', error);
+        res.status(500).json({ status: 'error', message: 'Internal server error' });
     }
 };
 
@@ -833,5 +902,6 @@ module.exports = {
     cancelBooking,
     initiateTastingOrder,
     createTastingOrder,
+    confirmTastingPayment,
     getAllTastingMenus,
 };
