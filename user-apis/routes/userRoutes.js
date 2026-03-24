@@ -25,5 +25,8 @@ router.get('/profile', authMiddleware, userController.getUserProfile);
 // Update Permissions (Protected)
 router.patch('/permissions', authMiddleware, userController.updatePermissions);
 
+// DELETE /api/user/profile - Delete user account (Protected)
+router.delete('/profile', authMiddleware, userController.deleteUserAccount);
+
 
 module.exports = router;

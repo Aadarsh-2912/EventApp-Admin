@@ -450,6 +450,111 @@ const getVendorPackages = async (req, res) => {
 };
 
 
+const getVendorPayTrack = async (req, res) => {
+    try {
+        const { uid } = req.user;
+        const bookingsCollection = db.collection('bookings');
+        const snapshot = await bookingsCollection.where('vendorId', '==', uid).get();
+
+        if (snapshot.empty) {
+            return res.json({
+                status: 'success',
+                totalEarnings: 0,
+                count: 0,
+                data: []
+            });
+        }
+
+        let totalEarnings = 0;
+        const bookings = snapshot.docs.map(doc => {
+            const data = doc.data();
+            const total = data.pricing?.totalAmount || 0;
+            const advance = Math.round(total * 0.20);
+            const remaining = total - advance;
+
+            const isAdvancePaid = data.paymentStatus === 'success';
+            if (isAdvancePaid) {
+                totalEarnings += advance;
+            }
+
+            // Extract location from service-specific blob
+            let location = 'Location not specified';
+            const detailsKey = Object.keys(data).find(key => key.endsWith('Details'));
+            if (detailsKey && data[detailsKey]) {
+                const details = data[detailsKey];
+                location = details.venueName || (details.logistics && details.logistics.venueName) || details.deliveryAddress || details.businessAddress?.address || location;
+            }
+
+            return {
+                id: doc.id,
+                title: data.category || 'Service',
+                date: data.eventDate || 'N/A',
+                location: location,
+                totalAmount: total,
+                totalStatus: (data.status === 'confirmed' && isAdvancePaid) ? 'Pending' : 'Pending', // Overall status usually pending till full payment
+                advance: advance,
+                advanceStatus: isAdvancePaid ? 'Paid' : 'Pending',
+                remaining: remaining,
+                remainingStatus: 'Pending', // Handled offline usually
+                createdAt: data.createdAt
+            };
+        });
+
+        // Sort by newest first
+        bookings.sort((a, b) => {
+            const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return dateB - dateA;
+        });
+
+        res.json({
+            status: 'success',
+            totalEarnings: totalEarnings,
+            count: bookings.length,
+            data: bookings
+        });
+
+    } catch (error) {
+        console.error('Error fetching vendor paytrack:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to fetch payment track',
+            error: error.message
+        });
+    }
+};
+
+const deleteVendorAccount = async (req, res) => {
+    try {
+        const { uid } = req.user;
+
+        // 1. Delete all vendor packages
+        const packagesSnapshot = await vendorPackagesCollection.where('vendorId', '==', uid).get();
+        const batch = db.batch();
+        packagesSnapshot.docs.forEach(doc => batch.delete(doc.ref));
+        await batch.commit();
+
+        // 2. Delete Vendor profile from Firestore
+        await vendorsCollection.doc(uid).delete();
+
+        // 3. Delete from Firebase Auth
+        await admin.auth().deleteUser(uid);
+
+        res.json({
+            status: 'success',
+            message: 'Vendor account and related data deleted successfully'
+        });
+
+    } catch (error) {
+        console.error('Error deleting vendor account:', error);
+        res.status(500).json({
+            status: 'error',
+            message: 'Failed to delete account',
+            error: error.message
+        });
+    }
+};
+
 module.exports = {
     getVendorProfile,
     updateVendorProfile,
@@ -459,5 +564,7 @@ module.exports = {
     updateBankDetails,
     enableAdvertise,
     createVendorPackage,
-    getVendorPackages
+    getVendorPackages,
+    getVendorPayTrack,
+    deleteVendorAccount
 };

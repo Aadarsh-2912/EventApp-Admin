@@ -69,6 +69,56 @@
                     "response": []
                 },
                 {
+                    "name": "Get PayTrack",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/portal/vendor/paytrack",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "portal",
+                                "vendor",
+                                "paytrack"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Delete Account",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/portal/vendor/profile",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "portal",
+                                "vendor",
+                                "profile"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
                     "name": "Get Predefined Banks",
                     "request": {
                         "method": "GET",
@@ -575,7 +625,7 @@
                             }
                         },
                         {
-                    "name": "Create Tasting Menu Event",
+                            "name": "Create Tasting Menu Event",
                             "request": {
                                 "method": "POST",
                                 "header": [
@@ -586,7 +636,7 @@
                                 ],
                                 "body": {
                                     "mode": "raw",
-                                "raw": "{\n    \"eventName\": \"Summer Wedding Tasting\",\n    \"eventDate\": \"2026-07-20\",\n    \"eventTime\": \"12:00 PM\",\n    \"eventVenueAddress\": \"Green Garden, City\",\n    \"contactNumber\": \"+1234567890\",\n    \"trialMenu\": [\n        {\n            \"dishName\": \"Chicken Pasta\",\n            \"dishType\": \"Non-Veg\",\n            \"cuisineType\": \"Italian\",\n            \"price\": 120\n        },\n        {\n            \"dishName\": \"Veg Korma\",\n            \"dishType\": \"Veg\",\n            \"cuisineType\": \"Indian\",\n            \"price\": 100\n        }\n    ]\n}",
+                                    "raw": "{\n    \"eventName\": \"Summer Wedding Tasting\",\n    \"eventDate\": \"2026-07-20\",\n    \"eventTime\": \"12:00 PM\",\n    \"eventVenueAddress\": \"Green Garden, City\",\n    \"contactNumber\": \"+1234567890\",\n    \"trialMenu\": [\n        {\n            \"dishName\": \"Chicken Pasta\",\n            \"dishType\": \"Non-Veg\",\n            \"cuisineType\": \"Italian\",\n            \"price\": 120\n        },\n        {\n            \"dishName\": \"Veg Korma\",\n            \"dishType\": \"Veg\",\n            \"cuisineType\": \"Indian\",\n            \"price\": 100\n        }\n    ]\n}",
                                     "options": {
                                         "raw": {
                                             "language": "json"
@@ -594,7 +644,7 @@
                                     }
                                 },
                                 "url": {
-                                "raw": "{{baseUrl}}/api/portal/catering/tasting-menu",
+                                    "raw": "{{baseUrl}}/api/portal/catering/tasting-menu",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],
@@ -608,7 +658,7 @@
                             }
                         },
                         {
-                    "name": "Get Tasting Menu Events",
+                            "name": "Get Tasting Menu Events",
                             "request": {
                                 "method": "GET",
                                 "header": [
@@ -618,7 +668,7 @@
                                     }
                                 ],
                                 "url": {
-                                "raw": "{{baseUrl}}/api/portal/catering/tasting-menu",
+                                    "raw": "{{baseUrl}}/api/portal/catering/tasting-menu",
                                     "host": [
                                         "{{baseUrl}}"
                                     ],

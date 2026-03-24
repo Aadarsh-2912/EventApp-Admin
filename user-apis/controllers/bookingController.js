@@ -78,17 +78,23 @@ const createBooking = async (req, res) => {
         const bookingGroupId = groupId || `GRP-${uuidv4().slice(0, 8).toUpperCase()}`;
         const finalUserId = req.user.uid;
 
-        // Refer & Earn Logic: Apply referral if valid code exists in request
+        // Refer & Earn Logic: Apply referral if valid code exists in request AND it is the first booking
         let appliedReferralInfo = null;
         const codeToVerify = req.body.referralCode;
+
         if (codeToVerify) {
-            const vendorRefSnapshot = await db.collection('vendors').where('referralCode', '==', codeToVerify.toUpperCase()).limit(1).get();
-            if (!vendorRefSnapshot.empty) {
-                appliedReferralInfo = {
-                    code: codeToVerify.toUpperCase(),
-                    referrerUid: vendorRefSnapshot.docs[0].id,
-                    type: 'vendor'
-                };
+            const bookingSnapshotCheck = await db.collection('bookings').where('userId', '==', finalUserId).limit(1).get();
+            const isFirstBooking = bookingSnapshotCheck.empty;
+
+            if (isFirstBooking) {
+                const vendorRefSnapshot = await db.collection('vendors').where('referralCode', '==', codeToVerify.toUpperCase()).limit(1).get();
+                if (!vendorRefSnapshot.empty) {
+                    appliedReferralInfo = {
+                        code: codeToVerify.toUpperCase(),
+                        referrerUid: vendorRefSnapshot.docs[0].id,
+                        type: 'vendor'
+                    };
+                }
             }
         }
 
@@ -426,14 +432,40 @@ const getUserPaymentHistory = async (req, res) => {
             .where('userId', '==', userId)
             .get();
 
-        let payments = snapshot.docs
-            .map(doc => ({
-                id: doc.id,
-                ...doc.data(),
-            }))
-            .filter(b => b.paymentStatus && b.paymentStatus !== 'pending');
+        const payments = snapshot.docs.map(doc => {
+            const data = doc.data();
+            const total = data.pricing?.totalAmount || 0;
+            const advance = Math.round(total * 0.20);
+            const remaining = total - advance;
+            const isAdvancePaid = data.paymentStatus === 'success';
 
-        payments.sort((a, b) => {
+            // Extract location from service-specific blob
+            let location = 'Location not specified';
+            const detailsKey = Object.keys(data).find(key => key.endsWith('Details'));
+            if (detailsKey && data[detailsKey]) {
+                const details = data[detailsKey];
+                location = details.venueName || (details.logistics && details.logistics.venueName) || details.deliveryAddress || details.businessAddress?.address || location;
+            }
+
+            return {
+                id: doc.id,
+                title: data.category || 'Service',
+                date: data.eventDate || 'N/A',
+                location: location,
+                totalAmount: total,
+                totalStatus: (data.status === 'confirmed' && isAdvancePaid) ? 'Pending' : 'Pending',
+                advance: advance,
+                advanceStatus: isAdvancePaid ? 'Paid' : 'Pending',
+                remaining: remaining,
+                remainingStatus: 'Pending',
+                createdAt: data.createdAt
+            };
+        });
+
+        // Filter out those that aren't even initiated/pending if needed, but normally we show all
+        const confirmedPayments = payments.filter(p => p.advanceStatus === 'Paid');
+
+        confirmedPayments.sort((a, b) => {
             const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
             const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
             return bTime - aTime;
@@ -441,19 +473,9 @@ const getUserPaymentHistory = async (req, res) => {
 
         res.json({
             status: 'success',
-            count: payments.length,
+            count: confirmedPayments.length,
             userId,
-            data: payments.map(p => ({
-                id: p.id,
-                bookingGroupId: p.bookingGroupId || null,
-                category: p.category || null,
-                vendorId: p.vendorId || null,
-                eventDate: p.eventDate || null,
-                paymentStatus: p.paymentStatus || null,
-                paymentDetails: p.paymentDetails || null,
-                pricing: p.pricing || null,
-                createdAt: p.createdAt || null,
-            })),
+            data: confirmedPayments
         });
     } catch (error) {
         console.error('Error in getUserPaymentHistory:', error);
@@ -501,22 +523,28 @@ const initiateBooking = async (req, res) => {
         }
 
         const platformFee = 100;
-        // Refer & Earn Logic: Check for referral code in request
+        // Refer & Earn Logic: Check for referral code in request if it is first booking
         let referralDiscount = 0;
         let appliedReferralInfo = null;
 
         const codeToVerify = req.body.referralCode;
         if (codeToVerify) {
-            const vendorRefSnapshot = await db.collection('vendors').where('referralCode', '==', codeToVerify.toUpperCase()).limit(1).get();
-            if (!vendorRefSnapshot.empty) {
-                referralDiscount = Math.round(totalAmount * 0.02);
-                appliedReferralInfo = {
-                    code: codeToVerify.toUpperCase(),
-                    referrerUid: vendorRefSnapshot.docs[0].id,
-                    discountAmount: referralDiscount,
-                    type: 'vendor'
-                };
-                totalAmount = totalAmount - referralDiscount;
+            const userId = req.user.uid;
+            const bookingSnapshot = await db.collection('bookings').where('userId', '==', userId).limit(1).get();
+            const isFirstBooking = bookingSnapshot.empty;
+
+            if (isFirstBooking) {
+                const vendorRefSnapshot = await db.collection('vendors').where('referralCode', '==', codeToVerify.toUpperCase()).limit(1).get();
+                if (!vendorRefSnapshot.empty) {
+                    referralDiscount = Math.round(totalAmount * 0.02);
+                    appliedReferralInfo = {
+                        code: codeToVerify.toUpperCase(),
+                        referrerUid: vendorRefSnapshot.docs[0].id,
+                        discountAmount: referralDiscount,
+                        type: 'vendor'
+                    };
+                    totalAmount = totalAmount - referralDiscount;
+                }
             }
         }
 
@@ -689,17 +717,22 @@ const createTastingOrder = async (req, res) => {
         const deliveryFee = Number(pricing.deliveryFee || 0);
         const totalAmount = tastingPackageAmount + deliveryFee;
 
-        // Apply Referral Logic (from bookings pattern)
+        // Apply Referral Logic (from bookings pattern): First booking only
         let appliedReferralInfo = null;
         const codeToVerify = req.body.referralCode;
         if (codeToVerify) {
-            const vendorRefSnapshot = await db.collection('vendors').where('referralCode', '==', codeToVerify.toUpperCase()).limit(1).get();
-            if (!vendorRefSnapshot.empty) {
-                appliedReferralInfo = {
-                    code: codeToVerify.toUpperCase(),
-                    referrerUid: vendorRefSnapshot.docs[0].id,
-                    type: 'vendor'
-                };
+            const bookingSnapshotCheck = await db.collection('bookings').where('userId', '==', userId).limit(1).get();
+            const isFirstBooking = bookingSnapshotCheck.empty;
+
+            if (isFirstBooking) {
+                const vendorRefSnapshot = await db.collection('vendors').where('referralCode', '==', codeToVerify.toUpperCase()).limit(1).get();
+                if (!vendorRefSnapshot.empty) {
+                    appliedReferralInfo = {
+                        code: codeToVerify.toUpperCase(),
+                        referrerUid: vendorRefSnapshot.docs[0].id,
+                        type: 'vendor'
+                    };
+                }
             }
         }
 

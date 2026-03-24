@@ -344,11 +344,35 @@ const updatePermissions = async (req, res) => {
     }
 };
 
+const deleteUserAccount = async (req, res) => {
+    try {
+        const db = getFirestore();
+        const { uid } = req.user;
+        const admin = getAdmin();
+
+        // 1. Delete Firestore user document
+        await db.collection('users').doc(uid).delete();
+
+        // 2. Delete from Firebase Auth
+        await admin.auth().deleteUser(uid);
+
+        res.json({
+            status: 'success',
+            message: 'User account deleted successfully'
+        });
+
+    } catch (error) {
+        console.error('Error deleting user account:', error);
+        res.status(500).json({ status: 'error', message: error.message });
+    }
+};
+
 module.exports = {
     getUserProfile,
     logoutUser,
     signupInitiate,
     signupVerify,
     login,
-    updatePermissions
+    updatePermissions,
+    deleteUserAccount
 };

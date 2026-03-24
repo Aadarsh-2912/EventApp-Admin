@@ -10,6 +10,8 @@ const {
     enableAdvertise,
     createVendorPackage,
     getVendorPackages,
+    getVendorPayTrack,
+    deleteVendorAccount,
     logoutVendor
 } = require('../controllers/vendorController');
 const authMiddleware = require('../middlewares/authMiddleware');
@@ -28,6 +30,9 @@ router.get('/profile', getVendorProfile);
 // PUT /api/portal/vendor/profile - Update logged-in vendor's details
 router.put('/profile', updateVendorProfile);
 
+// DELETE /api/portal/vendor/profile - Delete vendor account
+router.delete('/profile', deleteVendorAccount);
+
 // PATCH /api/portal/vendor/profile/image - Update profile image
 router.patch('/profile/image', upload.single('profile_img'), updateProfileImage);
 
@@ -45,6 +50,9 @@ router.post('/packages', createVendorPackage);
 
 // GET /api/portal/vendor/packages - Get all packages for logged-in vendor
 router.get('/packages', getVendorPackages);
+
+// GET /api/portal/vendor/paytrack - Get vendor's payment history (PayTrack)
+router.get('/paytrack', getVendorPayTrack);
 
 // POST /api/portal/vendor/logout - Logout current vendor
 router.post('/logout', logoutVendor);
