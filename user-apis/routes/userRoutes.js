@@ -29,5 +29,10 @@ router.patch('/permissions', authMiddleware, userController.updatePermissions);
 // DELETE /api/user/profile - Delete user account (Protected)
 router.delete('/profile', authMiddleware, userController.deleteUserAccount);
 
+// GET /api/user/reviews - Get current user's reviews (Protected)
+router.get('/reviews', authMiddleware, userController.getUserReviews);
+
+// DELETE /api/user/reviews/:reviewId - Delete user's review (Protected)
+router.delete('/reviews/:reviewId', authMiddleware, userController.deleteReview);
 
 module.exports = router;

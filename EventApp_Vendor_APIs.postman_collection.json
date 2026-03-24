@@ -210,7 +210,7 @@
                     "response": []
                 },
                 {
-                    "name": "Enable Advertise (Create Order)",
+                    "name": "Initiate Advertisement",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -243,7 +243,7 @@
                     "response": []
                 },
                 {
-                    "name": "Confirm Advertise Payment",
+                    "name": "Confirm Advertisement",
                     "request": {
                         "method": "POST",
                         "header": [

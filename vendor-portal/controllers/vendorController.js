@@ -1,6 +1,7 @@
 const { getFirestore, getAdmin } = require('../config/firebase');
 const Razorpay = require('razorpay');
 const crypto = require('crypto');
+const { sendNotification } = require('../../utils/socket');
 
 const db = getFirestore();
 const admin = getAdmin();
@@ -116,7 +117,7 @@ const getVendorProfile = async (req, res) => {
     }
 };
 
-const enableAdvertise = async (req, res) => {
+const initiateAdvertise = async (req, res) => {
     try {
         const { description } = req.body;
 
@@ -124,7 +125,7 @@ const enableAdvertise = async (req, res) => {
             return res.status(400).json({ status: 'error', message: 'Description is required' });
         }
 
-        if (!razorpayInstance) {
+        if (!razorpayInstance || !RAZORPAY_KEY_ID) {
             return res.status(500).json({ status: 'error', message: 'Razorpay is not configured' });
         }
 
@@ -140,9 +141,10 @@ const enableAdvertise = async (req, res) => {
         res.json({
             status: 'success',
             message: 'Advertisement order created. Please proceed with payment.',
-            data: {
+            razorpay: {
+                keyId: RAZORPAY_KEY_ID,
                 orderId: order.id,
-                amount: order.amount,
+                amountInPaise: order.amount,
                 currency: order.currency,
                 description: description
             }
@@ -158,7 +160,7 @@ const enableAdvertise = async (req, res) => {
     }
 };
 
-const confirmAdvertisePayment = async (req, res) => {
+const confirmAdvertise = async (req, res) => {
     try {
         const { uid } = req.user;
         const { razorpay_order_id, razorpay_payment_id, razorpay_signature, description } = req.body;
@@ -186,6 +188,15 @@ const confirmAdvertisePayment = async (req, res) => {
             advertiseDescription: description || '',
             updatedAt: admin.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
+
+        // Notify vendor
+        sendNotification(uid, 'ADVERTISE_ACTIVATED', {
+            title: 'Promotion Active',
+            message: 'Your profile is now featured for 24 hours',
+            description: description,
+            advertiseUntil: advertiseUntil.toISOString(),
+            imageUrl: null // System icon will be used by frontend
+        });
 
         res.json({
             status: 'success',
@@ -635,8 +646,8 @@ module.exports = {
     logoutVendor,
     getPredefinedBanks,
     updateBankDetails,
-    enableAdvertise,
-    confirmAdvertisePayment,
+    initiateAdvertise,
+    confirmAdvertise,
     createVendorPackage,
     getVendorPackages,
     getVendorPayTrack,

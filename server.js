@@ -1,6 +1,8 @@
 const express = require('express');
+const http = require('http');
 const cors = require('cors');
 const path = require('path');
+const { initSocket } = require('./utils/socket');
 require('dotenv').config();
 
 // Initialize Express App
@@ -139,7 +141,12 @@ app.get('/debug/last-bookings', async (req, res) => {
 
 // Start Server
 const PORT = process.env.PORT || 8000;
-app.listen(PORT, () => {
+const server = http.createServer(app);
+
+// Initialize Socket.io
+initSocket(server);
+
+server.listen(PORT, () => {
     console.log(`\x1b[32m%s\x1b[0m`, `✔ Unified Server is running on port ${PORT}`);
     console.log(`\x1b[36m%s\x1b[0m`, `Registry: http://localhost:${PORT}/api/reg`);
     console.log(`\x1b[35m%s\x1b[0m`, `User App: http://localhost:${PORT}/api/user`);

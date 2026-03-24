@@ -1,4 +1,5 @@
 const { getFirestore, admin } = require('../config/firebase');
+const { sendNotification, broadcastNotification } = require('../../utils/socket');
 
 const db = getFirestore();
 const offersCollection = db.collection('offers');
@@ -130,6 +131,25 @@ const createOffer = async (req, res) => {
 
         // 5. Save to Firestore
         const docRef = await offersCollection.add(offerData);
+
+        // Notify vendor
+        sendNotification(uid, 'OFFER_CREATED', {
+            title: 'Offer Created',
+            message: `Your ${offerData.discountPercentage}% discount offer is active`,
+            imageUrl: offerData.vendorImage || null,
+            offerId: docRef.id,
+            discount: offerData.discountPercentage
+        });
+
+        // Broadcast to all users
+        broadcastNotification('NEW_OFFER_AVAILABLE', {
+            title: 'New Offer',
+            message: `Get ${offerData.discountPercentage}% off on ${offerData.serviceCategory}`,
+            imageUrl: offerData.vendorImage || null,
+            vendorId: uid,
+            discount: offerData.discountPercentage,
+            category: offerData.serviceCategory
+        });
 
         res.status(201).json({
             status: 'success',

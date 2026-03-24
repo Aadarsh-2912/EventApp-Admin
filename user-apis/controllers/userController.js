@@ -380,6 +380,96 @@ const deleteUserAccount = async (req, res) => {
     }
 };
 
+const getUserReviews = async (req, res) => {
+    try {
+        const db = getFirestore();
+        const { uid } = req.user;
+
+        const snapshot = await db.collection('vendorReviews')
+            .where('userId', '==', uid)
+            .get();
+
+        if (snapshot.empty) {
+            return res.json({
+                status: 'success',
+                count: 0,
+                data: []
+            });
+        }
+
+        const reviews = snapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }));
+
+        // Enrich with vendor details (businessName/name)
+        const enrichedReviews = await Promise.all(reviews.map(async (review) => {
+            const vendorDoc = await db.collection('vendors').doc(review.vendorId).get();
+            const vendorData = vendorDoc.exists ? vendorDoc.data() : null;
+            return {
+                ...review,
+                vendorName: vendorData ? (vendorData.businessName || vendorData.name) : 'Unknown Vendor'
+            };
+        }));
+
+        // Sort newest first
+        enrichedReviews.sort((a, b) => {
+            const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return bTime - aTime;
+        });
+
+        res.json({
+            status: 'success',
+            count: enrichedReviews.length,
+            data: enrichedReviews
+        });
+
+    } catch (error) {
+        console.error('Error fetching user reviews:', error);
+        res.status(500).json({ status: 'error', message: error.message });
+    }
+};
+
+/**
+ * @route   DELETE /api/user/reviews/:reviewId
+ * @desc    Delete a review created by the authenticated user
+ * @access  Private
+ */
+const deleteReview = async (req, res) => {
+    try {
+        const db = getFirestore();
+        const { uid } = req.user;
+        const { reviewId } = req.params;
+
+        if (!reviewId) {
+            return res.status(400).json({ status: 'error', message: 'Missing reviewId in path' });
+        }
+
+        const reviewRef = db.collection('vendorReviews').doc(reviewId);
+        const reviewDoc = await reviewRef.get();
+
+        if (!reviewDoc.exists) {
+            return res.status(404).json({ status: 'error', message: 'Review not found' });
+        }
+
+        if (reviewDoc.data().userId !== uid) {
+            return res.status(403).json({ status: 'error', message: 'Forbidden: You can only delete your own reviews' });
+        }
+
+        await reviewRef.delete();
+
+        res.json({
+            status: 'success',
+            message: 'Review deleted successfully'
+        });
+
+    } catch (error) {
+        console.error('Error deleting review:', error);
+        res.status(500).json({ status: 'error', message: error.message });
+    }
+};
+
 module.exports = {
     getUserProfile,
     logoutUser,
@@ -388,5 +478,7 @@ module.exports = {
     loginInitiate,
     login,
     updatePermissions,
-    deleteUserAccount
+    deleteUserAccount,
+    getUserReviews,
+    deleteReview
 };

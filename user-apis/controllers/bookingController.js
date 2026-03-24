@@ -2,6 +2,7 @@ const { getFirestore, admin } = require('../config/firebase');
 const { v4: uuidv4 } = require('uuid');
 const Razorpay = require('razorpay');
 const crypto = require('crypto');
+const { sendNotification } = require('../../utils/socket');
 
 const db = getFirestore();
 const tastingCollection = db.collection('foodTastingOrders');
@@ -230,6 +231,28 @@ const confirmPayment = async (req, res) => {
                 updatedAt: new Date().toISOString()
             });
             updatedCount++;
+
+            // Trigger real-time notification to vendor
+            if (data.vendorId) {
+                sendNotification(data.vendorId, 'BOOKING_CONFIRMED', {
+                    title: 'New Booking',
+                    message: `${data.category || 'Service'} Booking successful`,
+                    imageUrl: data.userProfileImage || null,
+                    bookingId: doc.id,
+                    category: data.category
+                });
+            }
+
+            // Trigger real-time notification to User (Customer)
+            if (data.userId) {
+                sendNotification(data.userId, 'BOOKING_CONFIRMED', {
+                    title: 'Booking Successful',
+                    message: `${data.category || 'Service'} Booking successful`,
+                    imageUrl: data.vendorImage || data.vendorProfileImage || null,
+                    bookingId: doc.id,
+                    category: data.category
+                });
+            }
         };
 
         if (groupId) {
