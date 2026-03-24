@@ -1,4 +1,4 @@
-const { getFirestore } = require('../config/firebase');
+const { getFirestore, admin } = require('../config/firebase');
 const { v4: uuidv4 } = require('uuid');
 const Razorpay = require('razorpay');
 const crypto = require('crypto');
@@ -77,6 +77,24 @@ const createBooking = async (req, res) => {
 
         const bookingGroupId = groupId || `GRP-${uuidv4().slice(0, 8).toUpperCase()}`;
         const finalUserId = req.user.uid;
+
+        // Refer & Earn Logic: Apply referral if valid code exists
+        const userDoc = await db.collection('users').doc(finalUserId).get();
+        const userData = userDoc.data();
+
+        let appliedReferralInfo = null;
+        const codeToVerify = req.body.referralCode || (userData.referredBy && userData.referredBy.code);
+        if (codeToVerify) {
+            const vendorRefSnapshot = await db.collection('vendors').where('referralCode', '==', codeToVerify.toUpperCase()).limit(1).get();
+            if (!vendorRefSnapshot.empty) {
+                appliedReferralInfo = {
+                    code: codeToVerify.toUpperCase(),
+                    referrerUid: vendorRefSnapshot.docs[0].id,
+                    type: 'vendor'
+                };
+            }
+        }
+
         const createdBookings = [];
         const batch = db.batch();
 
@@ -100,6 +118,9 @@ const createBooking = async (req, res) => {
             const serviceSubtotal = Number(details.totalAmount || 0);
             const serviceGst = Math.round(serviceSubtotal * 0.18);
 
+            // Calculate 2% discount if referral applied
+            const referralDiscountValue = appliedReferralInfo ? Math.round(serviceSubtotal * 0.02) : 0;
+
             const bookingData = {
                 id: bookingId,
                 bookingGroupId,
@@ -118,9 +139,14 @@ const createBooking = async (req, res) => {
 
                 pricing: {
                     subtotal: serviceSubtotal,
+                    referralDiscount: referralDiscountValue,
                     gst: serviceGst,
-                    totalAmount: serviceSubtotal + serviceGst
+                    totalAmount: (serviceSubtotal - referralDiscountValue) + serviceGst
                 },
+                referredBy: appliedReferralInfo ? {
+                    ...appliedReferralInfo,
+                    discountAmount: referralDiscountValue
+                } : null,
                 paymentStatus: paymentDetails ? (paymentDetails.status || 'pending') : 'pending',
                 status: (paymentDetails && paymentDetails.status === 'success') ? 'confirmed' : 'pending',
                 createdAt: new Date().toISOString(),
@@ -180,29 +206,37 @@ const confirmPayment = async (req, res) => {
 
         const batch = db.batch();
         let updatedCount = 0;
+        const rewardsToProcess = [];
+
+        const processBooking = (doc) => {
+            const data = doc.data();
+            // If it's a new successful payment and has referral info
+            if (data.referredBy && data.referredBy.referrerUid && data.paymentStatus !== 'success') {
+                rewardsToProcess.push({
+                    referrerUid: data.referredBy.referrerUid,
+                    rewardAmount: data.referredBy.discountAmount || 0,
+                    bookingId: doc.id,
+                    referredUserId: data.userId
+                });
+            }
+
+            batch.update(doc.ref, {
+                paymentStatus: 'success',
+                paymentDetails: paymentDetails || null,
+                status: 'confirmed',
+                updatedAt: new Date().toISOString()
+            });
+            updatedCount++;
+        };
 
         if (groupId) {
             const snapshot = await db.collection('bookings').where('bookingGroupId', '==', groupId).get();
-            snapshot.forEach(doc => {
-                batch.update(doc.ref, {
-                    paymentStatus: 'success',
-                    paymentDetails: paymentDetails || null,
-                    status: 'confirmed',
-                    updatedAt: new Date().toISOString()
-                });
-                updatedCount++;
-            });
+            snapshot.forEach(processBooking);
         } else {
             const bookingRef = db.collection('bookings').doc(targetBookingId);
             const doc = await bookingRef.get();
             if (doc.exists) {
-                batch.update(bookingRef, {
-                    paymentStatus: 'success',
-                    paymentDetails: paymentDetails || null,
-                    status: 'confirmed',
-                    updatedAt: new Date().toISOString()
-                });
-                updatedCount = 1;
+                processBooking(doc);
             }
         }
 
@@ -211,6 +245,31 @@ const confirmPayment = async (req, res) => {
         }
 
         await batch.commit();
+
+        // Process referral rewards (separate batches for each referrer update)
+        for (const reward of rewardsToProcess) {
+            try {
+                const vendorRef = db.collection('vendors').doc(reward.referrerUid);
+                await vendorRef.update({
+                    referralEarnings: admin.firestore.FieldValue.increment(reward.rewardAmount),
+                    referralCount: admin.firestore.FieldValue.increment(1),
+                    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+                });
+
+                // Record the reward
+                await db.collection('referralRewards').add({
+                    referrerUid: reward.referrerUid,
+                    referredUserId: reward.referredUserId,
+                    bookingId: reward.bookingId,
+                    amount: reward.rewardAmount,
+                    type: 'cashback',
+                    status: 'completed',
+                    createdAt: new Date().toISOString()
+                });
+            } catch (err) {
+                console.error(`Failed to process reward for vendor ${reward.referrerUid}:`, err);
+            }
+        }
 
         res.json({
             status: 'success',
@@ -445,6 +504,28 @@ const initiateBooking = async (req, res) => {
         }
 
         const platformFee = 100;
+        const userId = req.user.uid;
+        const userDoc = await db.collection('users').doc(userId).get();
+        const userData = userDoc.data();
+
+        let referralDiscount = 0;
+        let appliedReferralInfo = null;
+
+        const codeToVerify = req.body.referralCode || (userData.referredBy && userData.referredBy.code);
+        if (codeToVerify) {
+            const vendorRefSnapshot = await db.collection('vendors').where('referralCode', '==', codeToVerify.toUpperCase()).limit(1).get();
+            if (!vendorRefSnapshot.empty) {
+                referralDiscount = Math.round(totalAmount * 0.02);
+                appliedReferralInfo = {
+                    code: codeToVerify.toUpperCase(),
+                    referrerUid: vendorRefSnapshot.docs[0].id,
+                    discountAmount: referralDiscount,
+                    type: 'vendor'
+                };
+                totalAmount = totalAmount - referralDiscount;
+            }
+        }
+
         const amountToPayNow = Math.round(totalAmount * 0.20);
         const remainingAmount = totalAmount - amountToPayNow;
 
@@ -466,9 +547,14 @@ const initiateBooking = async (req, res) => {
         res.status(200).json({
             status: 'success',
             bookingSummary: summaryItems,
-            totalAmount, // Direct total amount for easy access
+            totalAmount: totalAmount + referralDiscount, // Pre-discount total
+            discountedTotal: totalAmount,
+            referralApplied: !!appliedReferralInfo,
+            referralDetails: appliedReferralInfo,
             pricingSummary: {
-                subtotal: totalAmount,
+                subtotal: totalAmount + referralDiscount,
+                referralDiscount,
+                finalSubtotal: totalAmount,
                 platformFee,
                 amountToPayNow,
                 remainingAmount
@@ -672,6 +758,71 @@ const createTastingOrder = async (req, res) => {
     }
 };
 
+const getAllTastingMenus = async (req, res) => {
+    try {
+        const upcomingEventsCollection = db.collection('cateringUpcomingEvents');
+        const vendorsCollection = db.collection('vendors');
+
+        const eventsSnapshot = await upcomingEventsCollection.get();
+        const events = eventsSnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }));
+
+        if (events.length === 0) {
+            return res.status(200).json({
+                status: 'success',
+                count: 0,
+                data: []
+            });
+        }
+
+        // Get unique vendor IDs to fetch details efficiently
+        const vendorIds = [...new Set(events.map(event => event.vendorId))];
+
+        // Fetch vendor details in parallel
+        const vendorDocs = await Promise.all(
+            vendorIds.map(vId => vendorsCollection.doc(vId).get())
+        );
+
+        const vendorMap = {};
+        vendorDocs.forEach(doc => {
+            if (doc.exists) {
+                const data = doc.data();
+                vendorMap[doc.id] = {
+                    businessName: data.businessName,
+                    profileImage: data.profile_img || (data.images && data.images[0]) || null,
+                    location: data.businessAddress?.address || data.location || null,
+                    rating: data.rating || 0
+                };
+            }
+        });
+
+        // Enrich events with vendor details
+        const result = events.map(event => ({
+            ...event,
+            vendorDetails: vendorMap[event.vendorId] || { businessName: 'Unknown Vendor' }
+        }));
+
+        // Sort by createdAt (newest first)
+        result.sort((a, b) => {
+            const dateA = a.createdAt ? new Date(a.createdAt) : 0;
+            const dateB = b.createdAt ? new Date(b.createdAt) : 0;
+            return dateB - dateA;
+        });
+
+        res.status(200).json({
+            status: 'success',
+            count: result.length,
+            data: result
+        });
+
+    } catch (error) {
+        console.error('Error in getAllTastingMenus:', error);
+        res.status(500).json({ status: 'error', message: 'Internal server error' });
+    }
+};
+
 module.exports = {
     createBooking,
     initiateBooking,
@@ -682,4 +833,5 @@ module.exports = {
     cancelBooking,
     initiateTastingOrder,
     createTastingOrder,
+    getAllTastingMenus,
 };

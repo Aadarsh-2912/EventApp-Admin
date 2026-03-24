@@ -88,7 +88,7 @@ const logoutUser = async (req, res) => {
 const signupInitiate = async (req, res) => {
     try {
         const db = getFirestore();
-        const { email, name, phoneNumber, dateOfBirth, password } = req.body;
+        const { email, name, phoneNumber, dateOfBirth, password, referralCode } = req.body;
 
         if (!email || !name || !phoneNumber || !password) {
             return res.status(400).json({ status: 'error', message: 'Email, name, phone number, and password are required' });
@@ -105,6 +105,21 @@ const signupInitiate = async (req, res) => {
         const snapshotByPhone = await db.collection('users').where('phoneNumber', '==', formattedPhone).limit(1).get();
         if (!snapshotByPhone.empty) {
             return res.status(400).json({ status: 'error', message: 'Phone number already registered' });
+        }
+
+        // Validate Referral Code (from Vendors)
+        let referredBy = null;
+        if (referralCode) {
+            const vendorRefSnapshot = await db.collection('vendors').where('referralCode', '==', referralCode.toUpperCase()).limit(1).get();
+            if (!vendorRefSnapshot.empty) {
+                referredBy = {
+                    uid: vendorRefSnapshot.docs[0].id,
+                    code: referralCode.toUpperCase(),
+                    type: 'vendor'
+                };
+            } else {
+                return res.status(400).json({ status: 'error', message: 'Invalid referral code' });
+            }
         }
 
         const tempSignupId = uuidv4();
@@ -124,6 +139,7 @@ const signupInitiate = async (req, res) => {
             password, // Stored temporarily to be set in Firebase Auth upon verification
             profileImage: profileImageUrl,
             role: 'user',
+            referredBy: referredBy,
             permissions: {
                 location: false,
                 notification: false,

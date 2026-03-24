@@ -38,11 +38,17 @@ const PREDEFINED_BANKS = [
     { id: 'bob', name: 'Bank of Baroda' }
 ];
 
+const generateReferralCode = (name) => {
+    const prefix = name ? name.substring(0, 5).toUpperCase().replace(/\s/g, '') : 'EVENT';
+    const random = Math.random().toString(36).substring(2, 6).toUpperCase();
+    return `${prefix}${random}`;
+};
+
 const getVendorProfile = async (req, res) => {
     try {
         const { uid } = req.user;
 
-        const doc = await vendorsCollection.doc(uid).get();
+        let doc = await vendorsCollection.doc(uid).get();
 
         if (!doc.exists) {
             return res.status(404).json({
@@ -51,16 +57,34 @@ const getVendorProfile = async (req, res) => {
             });
         }
 
-        const vendorData = await normalizeAdvertiseForVendor(uid, doc.data());
+        let vendorData = doc.data();
 
-        // Remove sensitive data if necessary (though usually vendor sees their own data)
-        // const { password, ...safeData } = vendorData; 
+        // Auto-generate referral code if missing
+        if (!vendorData.referralCode) {
+            const newCode = generateReferralCode(vendorData.businessName || vendorData.name);
+            await vendorsCollection.doc(uid).update({
+                referralCode: newCode,
+                referralEarnings: 0,
+                referralCount: 0,
+                updatedAt: admin.firestore.FieldValue.serverTimestamp()
+            });
+            vendorData.referralCode = newCode;
+            vendorData.referralEarnings = 0;
+            vendorData.referralCount = 0;
+        }
+
+        vendorData = await normalizeAdvertiseForVendor(uid, vendorData);
 
         res.json({
             status: 'success',
             data: {
                 vendorId: doc.id,
                 ...vendorData,
+                referralCode: vendorData.referralCode,
+                referralStats: {
+                    earnings: vendorData.referralEarnings || 0,
+                    totalReferrals: vendorData.referralCount || 0
+                },
                 // Format timestamps
                 dateOfBirth: vendorData.dateOfBirth?.toDate ? vendorData.dateOfBirth.toDate().toISOString() : vendorData.dateOfBirth,
                 createdAt: vendorData.createdAt?.toDate ? vendorData.createdAt.toDate().toISOString() : vendorData.createdAt,
