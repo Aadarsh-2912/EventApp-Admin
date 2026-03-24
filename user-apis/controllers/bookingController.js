@@ -24,11 +24,10 @@ const createBooking = async (req, res) => {
             groupId,
             eventDate,
             eventType,
-            eventTime,    // New field from UI
-            guestCount,   // New field from UI
-            budget,       // New field from UI
-            religion,     // New field from UI
-            services,     // New field: Array of service types
+            eventTime,
+            guestCount,
+            religion,
+            services,
             paymentDetails = {},
             isPaid: isPaidRaw,
             razorpayPaymentId,
@@ -115,7 +114,6 @@ const createBooking = async (req, res) => {
                 eventType: eventType || null,
                 eventTime: eventTime || null,
                 guestCount: guestCount || null,
-                budget: budget || null,
                 religion: religion || null,
 
                 pricing: {
@@ -414,7 +412,6 @@ const initiateBooking = async (req, res) => {
             eventType,
             eventTime,
             guestCount,
-            budget,
             religion,
             services,
             isPaid,
