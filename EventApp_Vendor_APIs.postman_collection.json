@@ -68,6 +68,45 @@
                     "response": []
                 },
                 {
+                    "name": "Test Notification",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"type\": \"NEW_BOOKING_REQUEST\",\n    \"param\": \"Aadarsh Kumar\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/portal/vendor/test-notification",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "portal",
+                                "vendor",
+                                "test-notification"
+                            ]
+                        },
+                        "description": "Simulate a push notification for testing. Available types:\n- NEW_BOOKING_REQUEST\n- PAYMENT_RECEIVED\n- ADVERTISE_ACTIVATED\n- BOOKING_CANCELLED_BY_USER\n\n`param` is optional context (e.g., user name or amount)."
+                    },
+                    "response": []
+                },
+                {
                     "name": "Update Profile",
                     "request": {
                         "method": "PUT",

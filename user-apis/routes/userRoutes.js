@@ -4,6 +4,7 @@ const router = express.Router();
 const userController = require('../controllers/userController');
 
 const authMiddleware = require('../middlewares/authMiddleware');
+const { sendTestNotification } = require('../../utils/testNotifications');
 const multer = require('multer');
 
 const upload = multer({
@@ -25,6 +26,9 @@ router.get('/profile', authMiddleware, userController.getUserProfile);
 
 // Update FCM Token (Protected)
 router.patch('/fcm-token', authMiddleware, userController.updateFcmToken);
+
+// Test Notification (Protected)
+router.post('/test-notification', authMiddleware, sendTestNotification);
 
 // Update Permissions (Protected)
 router.patch('/permissions', authMiddleware, userController.updatePermissions);

@@ -17,6 +17,7 @@ const {
     updateFcmToken
 } = require('../controllers/vendorController');
 const authMiddleware = require('../middlewares/authMiddleware');
+const { sendTestNotification } = require('../../utils/testNotifications');
 
 const upload = multer({
     storage: multer.memoryStorage(),
@@ -61,6 +62,9 @@ router.get('/paytrack', getVendorPayTrack);
 
 // Update FCM Token (Protected)
 router.patch('/fcm-token', updateFcmToken);
+
+// Test Notification (Protected)
+router.post('/test-notification', sendTestNotification);
 
 // POST /api/portal/vendor/logout - Logout current vendor
 router.post('/logout', logoutVendor);

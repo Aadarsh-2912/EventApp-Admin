@@ -147,6 +147,43 @@
                     }
                 },
                 {
+                    "name": "Test Notification",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"type\": \"BOOKING_CONFIRMED\",\n    \"param\": \"Ruhana Celebrations\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/test-notification",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "test-notification"
+                            ]
+                        },
+                        "description": "Simulate a push notification for testing. Available types:\n- BOOKING_CONFIRMED\n- BOOKING_CANCELLED\n- PAYMENT_SUCCESS\n- NEW_OFFER\n\n`param` is optional context (e.g., vendor name or amount)."
+                    }
+                },
+                {
                     "name": "Get My Reviews",
                     "request": {
                         "method": "GET",
