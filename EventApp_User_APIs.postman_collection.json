@@ -115,6 +115,38 @@
                     }
                 },
                 {
+                    "name": "Update FCM Token",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"fcmToken\": \"YOUR_DEVICE_TOKEN_HERE\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/user/fcm-token",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "user",
+                                "fcm-token"
+                            ]
+                        },
+                        "description": "Upload/Sync the mobile device's FCM token with the backend for push notifications."
+                    }
+                },
+                {
                     "name": "Get My Reviews",
                     "request": {
                         "method": "GET",

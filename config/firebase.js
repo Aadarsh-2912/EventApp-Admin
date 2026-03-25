@@ -43,10 +43,16 @@ const getStorage = () => {
     return admin.storage();
 };
 
+const getMessaging = () => {
+    if (admin.apps.length === 0) initFirebase();
+    return admin.messaging();
+};
+
 module.exports = {
     initFirebase,
     getFirestore,
     getAuth,
     getStorage,
+    getMessaging,
     admin
 };

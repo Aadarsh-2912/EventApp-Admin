@@ -35,6 +35,39 @@
                     "response": []
                 },
                 {
+                    "name": "Update FCM Token",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{idToken}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"fcmToken\": \"YOUR_VENDOR_DEVICE_TOKEN\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/portal/vendor/fcm-token",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "portal",
+                                "vendor",
+                                "fcm-token"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
                     "name": "Update Profile",
                     "request": {
                         "method": "PUT",

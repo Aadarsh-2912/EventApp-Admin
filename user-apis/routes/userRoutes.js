@@ -23,6 +23,9 @@ router.post('/logout', authMiddleware, userController.logoutUser);
 // Get user profile (Protected)
 router.get('/profile', authMiddleware, userController.getUserProfile);
 
+// Update FCM Token (Protected)
+router.patch('/fcm-token', authMiddleware, userController.updateFcmToken);
+
 // Update Permissions (Protected)
 router.patch('/permissions', authMiddleware, userController.updatePermissions);
 

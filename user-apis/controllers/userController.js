@@ -68,13 +68,36 @@ const logoutUser = async (req, res) => {
         const db = getFirestore();
 
         await db.collection('users').doc(uid).update({
-            lastLogoutAt: new Date()
+            lastLogoutAt: new Date(),
+            fcmToken: null // Optionally clear token on logout
         });
 
         res.status(200).json({ status: 'success', message: 'Logged out successfully' });
     } catch (error) {
         console.error('Error logging out user:', error);
         res.status(500).json({ status: 'error', message: error.message });
+    }
+};
+
+/**
+ * Update FCM Token for push notifications
+ */
+const updateFcmToken = async (req, res) => {
+    try {
+        const { uid } = req.user;
+        const { fcmToken } = req.body;
+
+        if (!fcmToken) return res.status(400).json({ error: 'Missing fcmToken' });
+
+        const db = getFirestore();
+        await db.collection('users').doc(uid).update({
+            fcmToken,
+            updatedAt: new Date().toISOString()
+        });
+
+        res.json({ status: 'success', message: 'FCM Token updated' });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
     }
 };
 
@@ -480,5 +503,6 @@ module.exports = {
     updatePermissions,
     deleteUserAccount,
     getUserReviews,
-    deleteReview
+    deleteReview,
+    updateFcmToken
 };

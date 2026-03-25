@@ -13,7 +13,8 @@ const {
     getVendorPackages,
     getVendorPayTrack,
     deleteVendorAccount,
-    logoutVendor
+    logoutVendor,
+    updateFcmToken
 } = require('../controllers/vendorController');
 const authMiddleware = require('../middlewares/authMiddleware');
 
@@ -57,6 +58,9 @@ router.get('/packages', getVendorPackages);
 
 // GET /api/portal/vendor/paytrack - Get vendor's payment history (PayTrack)
 router.get('/paytrack', getVendorPayTrack);
+
+// Update FCM Token (Protected)
+router.patch('/fcm-token', updateFcmToken);
 
 // POST /api/portal/vendor/logout - Logout current vendor
 router.post('/logout', logoutVendor);

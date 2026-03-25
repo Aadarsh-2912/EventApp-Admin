@@ -634,8 +634,28 @@ const deleteVendorAccount = async (req, res) => {
         res.status(500).json({
             status: 'error',
             message: 'Failed to delete account',
-            error: error.message
         });
+    }
+};
+
+/**
+ * Update FCM Token for vendor push notifications
+ */
+const updateFcmToken = async (req, res) => {
+    try {
+        const { uid } = req.user;
+        const { fcmToken } = req.body;
+
+        if (!fcmToken) return res.status(400).json({ status: 'error', message: 'Missing fcmToken' });
+
+        await vendorsCollection.doc(uid).update({
+            fcmToken,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        res.json({ status: 'success', message: 'Vendor FCM Token updated' });
+    } catch (error) {
+        res.status(500).json({ status: 'error', message: error.message });
     }
 };
 
@@ -651,5 +671,6 @@ module.exports = {
     createVendorPackage,
     getVendorPackages,
     getVendorPayTrack,
-    deleteVendorAccount
+    deleteVendorAccount,
+    updateFcmToken
 };
