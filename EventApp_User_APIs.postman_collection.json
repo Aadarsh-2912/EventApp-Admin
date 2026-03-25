@@ -1018,12 +1018,12 @@
                     }
                 },
                 {
-                    "name": "Download Booking Invoice",
+                    "name": "Get Invoice Download URL",
                     "request": {
                         "method": "GET",
                         "header": [],
                         "url": {
-                            "raw": "{{baseUrl}}/api/user/bookings/:bookingId/invoice",
+                            "raw": "{{baseUrl}}/api/user/bookings/:bookingId/invoice/url",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -1032,7 +1032,8 @@
                                 "user",
                                 "bookings",
                                 ":bookingId",
-                                "invoice"
+                                "invoice",
+                                "url"
                             ],
                             "variable": [
                                 {
@@ -1040,7 +1041,8 @@
                                     "value": "BOOKING_ID"
                                 }
                             ]
-                        }
+                        },
+                        "description": "Returns a JSON response containing an absolute URL for downloading the invoice."
                     }
                 }
             ]

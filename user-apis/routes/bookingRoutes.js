@@ -30,4 +30,7 @@ router.post('/confirm-payment', bookingController.confirmPayment);
 // Route to download invoice for a booking
 router.get('/:bookingId/invoice', bookingController.downloadInvoice);
 
+// Route to get invoice download URL
+router.get('/:bookingId/invoice/url', bookingController.getInvoiceUrl);
+
 module.exports = router;

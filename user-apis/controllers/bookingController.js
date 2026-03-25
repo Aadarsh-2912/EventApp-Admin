@@ -3,6 +3,7 @@ const { v4: uuidv4 } = require('uuid');
 const Razorpay = require('razorpay');
 const crypto = require('crypto');
 const { sendNotification } = require('../../utils/socket');
+const html_to_pdf = require('html-pdf-node');
 
 const db = getFirestore();
 const tastingCollection = db.collection('foodTastingOrders');
@@ -312,7 +313,7 @@ const confirmPayment = async (req, res) => {
 const cancelBooking = async (req, res) => {
     try {
         const userId = req.user && req.user.uid;
-        const { groupId, bookingId, reason } = req.body;
+        const { groupId, bookingId } = req.body;
 
         if (!userId) {
             return res.status(401).json({ error: 'Unauthorized: User ID not found in token' });
@@ -323,58 +324,101 @@ const cancelBooking = async (req, res) => {
         }
 
         const batch = db.batch();
-        let updatedCount = 0;
+        let deletedCount = 0;
+        let ownershipError = false;
 
         if (groupId) {
             const snapshot = await db
                 .collection('bookings')
                 .where('bookingGroupId', '==', groupId)
-                .where('userId', '==', userId)
                 .get();
 
+            if (snapshot.empty) {
+                return res.status(404).json({ error: `No bookings found for Group: ${groupId}` });
+            }
+
             snapshot.forEach(doc => {
-                batch.update(doc.ref, {
-                    status: 'cancelled',
-                    cancellationReason: reason || null,
-                    updatedAt: new Date().toISOString()
-                });
-                updatedCount++;
+                const data = doc.data();
+                if (data.userId === userId) {
+                    batch.delete(doc.ref);
+                    deletedCount++;
+                } else {
+                    ownershipError = true;
+                }
             });
+
+            if (deletedCount === 0 && ownershipError) {
+                return res.status(403).json({
+                    error: 'Ownership Mismatch',
+                    message: `Group ${groupId} exists but belongs to a different user account. You can only delete your own bookings.`
+                });
+            }
         } else if (bookingId) {
             const bookingRef = db.collection('bookings').doc(bookingId);
             const doc = await bookingRef.get();
 
             if (!doc.exists) {
-                return res.status(404).json({ error: 'Booking not found' });
+                return res.status(404).json({ error: `Booking ID ${bookingId} not found.` });
             }
 
             const data = doc.data();
             if (data.userId !== userId) {
-                return res.status(403).json({ error: 'Forbidden: You can only cancel your own bookings' });
+                return res.status(403).json({
+                    error: 'Ownership Mismatch',
+                    message: `Booking exists but belongs to a different user account (${data.userId}).`
+                });
             }
 
-            batch.update(bookingRef, {
-                status: 'cancelled',
-                cancellationReason: reason || null,
-                updatedAt: new Date().toISOString()
-            });
-            updatedCount = 1;
+            batch.delete(bookingRef);
+            deletedCount = 1;
         }
 
-        if (updatedCount === 0) {
-            return res.status(404).json({ error: 'No bookings found to cancel' });
+        if (deletedCount === 0) {
+            return res.status(404).json({ error: 'No bookings found to delete' });
         }
 
         await batch.commit();
 
         res.json({
             status: 'success',
-            message: `Cancelled ${updatedCount} booking(s)`,
+            message: `Permanently deleted ${deletedCount} booking(s)`,
             groupId: groupId || null,
             bookingId: bookingId || null
         });
     } catch (error) {
         console.error('Error in cancelBooking:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+/**
+ * GET /api/user/bookings/:bookingId/invoice/url
+ * Returns a JSON response with the direct download URL for the invoice
+ */
+const getInvoiceUrl = async (req, res) => {
+    try {
+        const { bookingId } = req.params;
+        const { uid } = req.user;
+
+        // Verify ownership
+        const doc = await db.collection('bookings').doc(bookingId).get();
+        if (!doc.exists) return res.status(404).json({ error: 'Booking not found' });
+        if (doc.data().userId !== uid) return res.status(403).json({ error: 'Unauthorized' });
+
+        const baseUrl = `${req.protocol}://${req.get('host')}`;
+
+        let token = req.query.token;
+        if (!token && req.headers.authorization) {
+            token = req.headers.authorization.split('Bearer ')[1].trim();
+        }
+
+        const downloadUrl = `${baseUrl}/api/user/bookings/${bookingId}/invoice?token=${token}&download=true`;
+
+        res.json({
+            status: 'success',
+            invoiceUrl: downloadUrl
+        });
+    } catch (error) {
         res.status(500).json({ error: 'Internal server error' });
     }
 };
@@ -1115,12 +1159,25 @@ const downloadInvoice = async (req, res) => {
 </html>
         `;
 
-        // Set response headers to view/download
-        res.setHeader('Content-Type', 'text/html');
-        if (req.query.download === 'true') {
-            res.setHeader('Content-Disposition', 'attachment; filename=invoice_' + bookingId.slice(0, 8) + '.html');
-        }
-        res.send(html);
+        // Generate PDF from HTML
+        const options = { format: 'A4', printBackground: true };
+        const file = { content: html };
+
+        html_to_pdf.generatePdf(file, options).then(pdfBuffer => {
+            res.setHeader('Content-Type', 'application/pdf');
+            const filename = `invoice_${bookingId.slice(0, 8)}.pdf`;
+
+            if (req.query.download === 'true') {
+                res.setHeader('Content-Disposition', `attachment; filename=${filename}`);
+            } else {
+                res.setHeader('Content-Disposition', `inline; filename=${filename}`);
+            }
+
+            res.send(pdfBuffer);
+        }).catch(err => {
+            console.error('PDF Generation Error:', err);
+            res.status(500).json({ error: 'Failed to generate PDF' });
+        });
 
     } catch (error) {
         console.error('Error generating invoice:', error);
@@ -1140,5 +1197,6 @@ module.exports = {
     createTastingOrder,
     confirmTastingPayment,
     getAllTastingMenus,
-    downloadInvoice
+    downloadInvoice,
+    getInvoiceUrl
 };
