@@ -90,8 +90,24 @@ try {
 // --- 4. ADMIN APIS ---
 // Mounted at: /api/admin
 try {
+    const { adminAuthMiddleware } = require('./admin/middlewares/adminAuth');
+    const adminAuthRoutes = require('./admin/routes/authRoutes');
     const adminVendorRoutes = require('./admin/routes/vendorRoutes');
-    app.use('/api/admin/vendors', adminVendorRoutes);
+    const adminDashboardRoutes = require('./admin/routes/dashboardRoutes');
+    const adminBookingRoutes = require('./admin/routes/bookingRoutes');
+    const adminCustomerRoutes = require('./admin/routes/customerRoutes');
+    const adminSettingsRoutes = require('./admin/routes/settingsRoutes');
+
+    // Public admin auth routes
+    app.use('/api/admin/auth', adminAuthRoutes);
+
+    // Protected admin data routes
+    app.use('/api/admin/vendors', adminAuthMiddleware, adminVendorRoutes);
+    app.use('/api/admin/dashboard', adminAuthMiddleware, adminDashboardRoutes);
+    app.use('/api/admin/bookings', adminAuthMiddleware, adminBookingRoutes);
+    app.use('/api/admin/customers', adminAuthMiddleware, adminCustomerRoutes);
+    app.use('/api/admin/settings', adminAuthMiddleware, adminSettingsRoutes);
+
     console.log('[Service] Admin routes loaded at /api/admin');
 } catch (err) {
     console.error('[Error] Failed to load Admin routes:', err.message);
@@ -111,7 +127,7 @@ app.get('/health', (req, res) => {
 app.get('/', (req, res) => {
     res.json({
         message: 'Welcome to EventApp Unified API',
-        services: ['/api/reg', '/api/user', '/api/portal']
+        services: ['/api/reg', '/api/user', '/api/portal', '/api/admin']
     });
 });
 
@@ -151,4 +167,5 @@ server.listen(PORT, () => {
     console.log(`\x1b[36m%s\x1b[0m`, `Registry: http://localhost:${PORT}/api/reg`);
     console.log(`\x1b[35m%s\x1b[0m`, `User App: http://localhost:${PORT}/api/user`);
     console.log(`\x1b[34m%s\x1b[0m`, `Portal:   http://localhost:${PORT}/api/portal`);
+    console.log(`\x1b[33m%s\x1b[0m`, `Admin:    http://localhost:${PORT}/api/admin`);
 });

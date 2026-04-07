@@ -225,7 +225,7 @@ const updateVendorProfile = async (req, res) => {
         const updates = req.body;
 
         // Prevent updating critical fields that shouldn't be changed directly or require special handling
-        const forbiddenUpdates = ['vendorId', 'authUid', 'createdAt', 'role', 'service', 'phoneNumber', 'whatsappNumber', 'service_status', 'profile_img', 'bank_details']; // Service usually changed via admin or specific flow
+        const forbiddenUpdates = ['vendorId', 'authUid', 'createdAt', 'role', 'service', 'phoneNumber', 'whatsappNumber', 'service_status', 'adminVerified', 'profile_img', 'bank_details']; // Service usually changed via admin or specific flow
 
         const cleanUpdates = Object.keys(updates)
             .filter(key => !forbiddenUpdates.includes(key) && updates[key] !== undefined)

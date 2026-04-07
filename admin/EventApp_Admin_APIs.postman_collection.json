@@ -1,0 +1,597 @@
+{
+  "info": {
+    "_postman_id": "00000000-0000-0000-0000-000000000000",
+    "name": "EventApp Admin APIs",
+    "description": "Admin APIs for dashboard overview, customer management (bookings), and vendor approvals.\n\n**Authentication**\n- All routes except `POST /api/admin/auth/login` require `Authorization: Bearer <token>`.\n- This collection uses **Bearer Token** auth with the variable `{{adminToken}}`.\n- **Flow:** Run **Auth → Admin Login** once; the Tests script saves `token` from the JSON body into the collection variable `adminToken`. Or paste a token manually in collection variables.\n- Credentials default to `ADMIN_USER_ID` / `ADMIN_PASSWORD` from the server `.env` (fallback `admin` / `admin123`).\n\n**Variables**\n- `{{baseUrl}}` — e.g. `http://localhost:8000`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{adminToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Admin Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    try {",
+                  "        var json = pm.response.json();",
+                  "        if (json.token) {",
+                  "            pm.collectionVariables.set('adminToken', json.token);",
+                  "            console.log('adminToken saved to collection variables');",
+                  "        }",
+                  "    } catch (e) {",
+                  "        console.warn('Could not parse login response', e);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"admin\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Public endpoint. Returns `{ token, user }`. The collection **Tests** script stores `token` in `{{adminToken}}` for all other requests. Override `userId`/`password` to match your `.env` (`ADMIN_USER_ID`, `ADMIN_PASSWORD`)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Get Dashboard Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/dashboard/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "dashboard",
+                "stats"
+              ]
+            },
+            "description": "Top cards for the admin dashboard (total bookings, active customers, active vendors, total revenue, and month-over-month percentage change)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Booking Trend (Last 6 Months)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/dashboard/booking-trend?months=6",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "dashboard",
+                "booking-trend"
+              ],
+              "query": [
+                {
+                  "key": "months",
+                  "value": "6"
+                }
+              ]
+            },
+            "description": "Monthly booking counts for the last N months (default 6) to power the bar chart."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Upcoming Bookings (Dashboard Table)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/dashboard/upcoming-bookings?limit=8&offset=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "dashboard",
+                "upcoming-bookings"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "8",
+                  "description": "Max rows per page (default 8, max 100)."
+                },
+                {
+                  "key": "offset",
+                  "value": "0",
+                  "description": "Pagination offset."
+                }
+              ]
+            },
+            "description": "Upcoming bookings for the dashboard table: **one row per service line** (same `bookingGroupId` can repeat). Fields: `bookingId`, `date`, `dateDisplay`, `customerName`, `eventType`, `vendor`, `service` (e.g. `Venue, +2 others` when the group has multiple lines), `location`, `rawBookingId`. Same shape as `GET /api/admin/bookings/upcoming`. Requires `Authorization: Bearer {{adminToken}}`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Booking Management",
+      "item": [
+        {
+          "name": "List All Bookings (Flattened with Payments)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/bookings/all?limit=50&offset=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "bookings",
+                "all"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "Returns a flat list (one row per service) including Booking ID, Date, Customer Name, Event Type, Service, Vendor Name, Total Amount, Advance, Vendor Payment, Payment Status. Aligned with the Bookings Management page."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Booking Details (Admin Group View)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/bookings/group/{{bookingGroupId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "bookings",
+                "group",
+                "{{bookingGroupId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Customer Management",
+      "item": [
+        {
+          "name": "Get All Bookings (Customer Management Table)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/bookings?limit=20&offset=0&eventType=&status=&search=&sort=eventDate&order=desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "bookings"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                },
+                {
+                  "key": "eventType",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "search",
+                  "value": ""
+                },
+                {
+                  "key": "sort",
+                  "value": "eventDate"
+                },
+                {
+                  "key": "order",
+                  "value": "desc"
+                }
+              ]
+            },
+            "description": "Paginated list used for the Customer Management table. Gets all bookings of all users of all time like the image. Includes bookingId, date, customer name, event type, and UI status."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Vendors",
+      "item": [
+        {
+          "name": "List All Vendors (Management Table)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/vendors?limit=50&offset=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "vendors"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "Lists all vendors with stats: Vendor Name, Service, Contact, Location, Total Bookings, Canceled Bookings. Matches the 'All Vendors' management table."
+          },
+          "response": []
+        },
+        {
+          "name": "List Pending Vendors",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/vendors/pending?limit=20&offset=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "vendors",
+                "pending"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "Vendors that have completed onboarding but are not yet approved."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Vendor (Admin View)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/vendors/{{vendorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "vendors",
+                "{{vendorId}}"
+              ]
+            },
+            "description": "Full vendor profile as seen by admin."
+          },
+          "response": []
+        },
+        {
+          "name": "Approve Vendor",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/vendors/{{vendorId}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "vendors",
+                "{{vendorId}}",
+                "approve"
+              ]
+            },
+            "description": "Marks a vendor as approved (service_status=true)."
+          },
+          "response": []
+        },
+        {
+          "name": "Reject Vendor",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Incomplete documents\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/vendors/{{vendorId}}/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "vendors",
+                "{{vendorId}}",
+                "reject"
+              ]
+            },
+            "description": "Rejects a vendor and optionally records an admin rejection reason."
+          },
+          "response": []
+        },
+        {
+          "name": "Toggle Vendor Hold (Put on hold)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/vendors/{{vendorId}}/toggle-hold",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "vendors",
+                "{{vendorId}}",
+                "toggle-hold"
+              ]
+            },
+            "description": "Disables or enables the vendor account in both Firestore and Firebase Auth."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Vendor (Admin Edit)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"businessName\": \"Updated Vendor Name\",\n  \"service_status\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/vendors/{{vendorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "vendors",
+                "{{vendorId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Vendor",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/vendors/{{vendorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "vendors",
+                "{{vendorId}}"
+              ]
+            },
+            "description": "Permanently deletes the vendor from the collection."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "item": [
+        {
+          "name": "Get Customer (Admin View)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/customers/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "customers",
+                "{{userId}}"
+              ]
+            },
+            "description": "Basic customer profile card shown at the top of the Customer Details screen. Returns a placeholder profile if the userId is not found in the users collection (isMissing: true)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Customer Bookings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/customers/{{userId}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "customers",
+                "{{userId}}",
+                "bookings"
+              ]
+            },
+            "description": "All bookings for a specific customer, used for the table in the Customer Details screen. Returns an empty list if no bookings are found, even if the user profile itself is missing."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Full Customer Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/customers/{{userId}}/full",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "customers",
+                "{{userId}}",
+                "full"
+              ]
+            },
+            "description": "Combined API for the Customer Details screen that gets all details and all bookings at once. If the user profile document is missing, it returns a placeholder profile while still attempting to fetch associated bookings (isMissing: true)."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "description": "Filled automatically by Auth → Admin Login (Tests script), or paste the token from the login response."
+    },
+    {
+      "key": "bookingGroupId",
+      "value": ""
+    },
+    {
+      "key": "vendorId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    }
+  ]
+}

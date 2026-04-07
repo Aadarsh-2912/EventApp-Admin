@@ -1,11 +1,25 @@
 const express = require('express');
 const router = express.Router();
-const { updateVendorByAdmin } = require('../controllers/vendorController');
+const {
+    getAllVendors,
+    updateVendorByAdmin,
+    getPendingVendors,
+    getVendorByAdmin,
+    approveVendor,
+    rejectVendor,
+    toggleVendorHold,
+    deleteVendorByAdmin
+} = require('../controllers/vendorController');
 
-// For now, no authentication is applied to admin routes as per minimal requirement, 
-// but in a real scenario, this should be protected by verifyToken and a role check.
+router.get('/', getAllVendors);
+router.get('/pending', getPendingVendors);
 
-// PUT /api/admin/vendors/:vendorId - Update vendor profile and status
+router.patch('/:vendorId/approve', approveVendor);
+router.patch('/:vendorId/reject', rejectVendor);
+router.patch('/:vendorId/toggle-hold', toggleVendorHold);
+
+router.get('/:vendorId', getVendorByAdmin);
 router.put('/:vendorId', updateVendorByAdmin);
+router.delete('/:vendorId', deleteVendorByAdmin);
 
 module.exports = router;
