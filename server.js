@@ -97,6 +97,7 @@ try {
     const adminBookingRoutes = require('./admin/routes/bookingRoutes');
     const adminCustomerRoutes = require('./admin/routes/customerRoutes');
     const adminSettingsRoutes = require('./admin/routes/settingsRoutes');
+    const adminOfferRoutes = require('./admin/routes/offerRoutes');
 
     // Public admin auth routes
     app.use('/api/admin/auth', adminAuthRoutes);
@@ -107,6 +108,7 @@ try {
     app.use('/api/admin/bookings', adminAuthMiddleware, adminBookingRoutes);
     app.use('/api/admin/customers', adminAuthMiddleware, adminCustomerRoutes);
     app.use('/api/admin/settings', adminAuthMiddleware, adminSettingsRoutes);
+    app.use('/api/admin/offers', adminAuthMiddleware, adminOfferRoutes);
 
     console.log('[Service] Admin routes loaded at /api/admin');
 } catch (err) {
