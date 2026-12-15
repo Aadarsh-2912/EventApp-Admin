@@ -240,8 +240,6 @@ node scripts/test-all-apis.js     # exercise every endpoint (uses TEST_* env var
 See `vendor-reg/TESTING.md` for details.
 
 ## Security notes and roadmap
-
-- [ ] **Rotate and remove the committed Firebase service-account JSON** from the repository (and git history). Credentials belong in environment variables or a secret manager only.
 - [ ] Replace the SMS stub with a real provider and add OTP rate limiting and expiry.
 - [ ] Restrict CORS to known origins (currently open) and add `helmet` plus request rate limiting.
 - [ ] Remove the `/debug/last-bookings` endpoint, or protect it, before going live.
